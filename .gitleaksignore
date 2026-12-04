@@ -1,0 +1,57 @@
+# Reviewed gitleaks findings — re-os-itelligence
+#
+# One fingerprint per line: <commit>:<file>:<rule>:<line>. A fingerprint here
+# means "a human looked at this line and there is no secret in it". Never add
+# one to make CI green without reading the line first.
+#
+# The full-history scan started on 2026-09-09, when the move into the Platform-build
+# organisation forced the switch from gitleaks-action (licensed for orgs) to the
+# gitleaks binary. The Action only ever read each PR's own commits, so these
+# findings had sat unexamined.
+#
+# ── 2026-09-09 · reviewed by Alvaro (with Claude) · 13 findings, 0 credentials ─
+#
+# Every one is the `generic-api-key` rule matching something that merely looks
+# like a key assignment:
+#
+#   tests/test_typed_settings.py:12            a list of env-var NAMES
+#                                              ("WTB_ENV", "WTB_AUTH_MODE", …)
+#   docs/…/environment-variables.md:1029       the heading "# === REQUIRED API KEYS ==="
+#   src/business_case/thermo_oracle.py:179     a dict key in a sanity-clamp call
+#   tests/test_*_quality_regressions.py        a literal compared in an assertion
+#   frontend/.next/**                          Next.js BUILD OUTPUT committed by
+#                                              accident at 84e58ca5 — the
+#                                              preview-mode ids Next generates at
+#                                              build time, not account credentials.
+#                                              They are regenerated on every build
+#                                              and were never valid for anything
+#                                              outside that build.
+#
+# `frontend/.next/` is now in .gitignore so build output cannot be committed
+# again. Nothing here needs rotating.
+
+516770429a049d453ecb947322e0b48814bd4969:tests/test_run_20260511T162007Z_quality_regressions.py:generic-api-key:206
+516770429a049d453ecb947322e0b48814bd4969:tests/test_typed_settings.py:generic-api-key:12
+84e58ca5aca931ab6aa7c504c6a0e1c8f3770178:docs/operations/environment-variables.md:generic-api-key:1029
+84e58ca5aca931ab6aa7c504c6a0e1c8f3770178:frontend/.next/prerender-manifest.json:generic-api-key:8
+84e58ca5aca931ab6aa7c504c6a0e1c8f3770178:frontend/.next/prerender-manifest.json:generic-api-key:9
+84e58ca5aca931ab6aa7c504c6a0e1c8f3770178:frontend/.next/server/middleware-manifest.json:generic-api-key:21
+84e58ca5aca931ab6aa7c504c6a0e1c8f3770178:frontend/.next/server/middleware-manifest.json:generic-api-key:23
+84e58ca5aca931ab6aa7c504c6a0e1c8f3770178:frontend/.next/server/middleware-manifest.json:generic-api-key:24
+84e58ca5aca931ab6aa7c504c6a0e1c8f3770178:frontend/.next/server/server-reference-manifest.json:generic-api-key:4
+84e58ca5aca931ab6aa7c504c6a0e1c8f3770178:src/business_case/thermo_oracle.py:generic-api-key:179
+84e58ca5aca931ab6aa7c504c6a0e1c8f3770178:tests/test_phase_17_10_quality_regressions.py:generic-api-key:533
+84e58ca5aca931ab6aa7c504c6a0e1c8f3770178:tests/test_run_20260511T162007Z_quality_regressions.py:generic-api-key:206
+84e58ca5aca931ab6aa7c504c6a0e1c8f3770178:tests/test_typed_settings.py:generic-api-key:12
+
+# ── 2026-09-13 · reviewed by Claude for Alvaro (integration clean-up) · 2 findings, 0 credentials ─
+#
+#   tests/test_settings_keys_guard.py:41       a malformed-payload test value: an
+#                                              env-style assignment string passed where
+#                                              a mapping belongs. Not a credential; the
+#                                              test now passes "not-a-mapping".
+#   .gitleaksignore:50 (commit 6cfcb48)        the first version of this note, which
+#                                              quoted that same test value.
+
+054328dcecd41165098f8318ad54d6d91069d900:tests/test_settings_keys_guard.py:generic-api-key:41
+6cfcb4890995bebc2e56cf8cf04111e92e25c7cf:.gitleaksignore:generic-api-key:50

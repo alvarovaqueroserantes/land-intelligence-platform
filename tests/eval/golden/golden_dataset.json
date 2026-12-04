@@ -1,0 +1,135 @@
+{
+  "name": "platform-swarm-golden",
+  "version": 1,
+  "description": "Golden evaluation set for the hierarchical Platform swarm (Planner Master -> Sub-Planners -> Agents). Each case asserts the expected workflow/agent routing, the tools that should fire, the model policy (DeepSeek V4 Pro by default, Claude Opus 4.8 for high-complexity), and grounding. `expected.*` lists are MINIMAL (recall-based) because LLM routing varies run to run. Run via `python scripts/run_golden_eval.py`.",
+  "thresholds": {
+    "workflow_recall": 1.0,
+    "agent_recall": 0.5,
+    "tool_recall": 0.5,
+    "grounding_score": 0.5,
+    "judge_correlation": 0.6
+  },
+  "cases": [
+    {
+      "id": "kg_search_my_residential",
+      "capability": "KG entity search + ranking",
+      "query": "What residential land sites do we know in CountryA? List the top ones with their key attributes.",
+      "expected": {
+        "workflows": ["knowledge_discovery"],
+        "agents": ["kg_search_analyst"],
+        "tools": ["kg_search"],
+        "models_any": ["deepseek-v4-pro"],
+        "answer_contains_any": ["CountryA", "residential"],
+        "grounded": true
+      }
+    },
+    {
+      "id": "kg_visualize_distribution",
+      "capability": "KG visualization (chart + map)",
+      "query": "Show me the knowledge-graph distribution of sites by asset class as a chart, and a map of the CountryA sites.",
+      "expected": {
+        "workflows": ["knowledge_discovery"],
+        "agents": ["kg_graph_analyst"],
+        "tools": ["chart_kg_distribution"],
+        "artifacts_any": ["chart", "map"],
+        "models_any": ["deepseek-v4-pro"],
+        "answer_contains_any": ["asset class", "distribution"],
+        "grounded": true
+      }
+    },
+    {
+      "id": "discovery_posture",
+      "capability": "Autonomous discovery posture",
+      "query": "What is the current status of the autonomous discovery swarm and how much has the knowledge graph grown?",
+      "expected": {
+        "workflows": ["knowledge_discovery"],
+        "agents": ["discovery_analyst"],
+        "tools": ["swarm_status"],
+        "models_any": ["deepseek-v4-pro"],
+        "answer_contains_any": ["swarm", "discovery", "entities"],
+        "grounded": false
+      }
+    },
+    {
+      "id": "market_outlook_countrya",
+      "capability": "Market + regulatory research (web)",
+      "query": "What is the market outlook and the regulatory incentives for industrial land development in CountryA?",
+      "expected": {
+        "workflows": ["market_research"],
+        "agents": ["web_market_researcher", "regulatory_analyst"],
+        "tools": ["web_search"],
+        "models_any": ["deepseek-v4-pro"],
+        "answer_contains_any": ["CountryA", "land", "development", "incentive", "regulation"],
+        "grounded": false
+      }
+    },
+    {
+      "id": "corporate_kb_industrial",
+      "capability": "Corporate KB (RAG) retrieval",
+      "query": "According to our internal corporate documents, what is the development potential of industrial land parcels?",
+      "expected": {
+        "workflows": ["market_research"],
+        "agents": ["corporate_kb_researcher"],
+        "tools": ["rag_retrieve"],
+        "models_any": ["deepseek-v4-pro"],
+        "answer_contains_any": ["parcel", "development", "land"],
+        "grounded": false
+      }
+    },
+    {
+      "id": "asset_simulation",
+      "capability": "Techno-economic simulation (LandValuationOracle / MCP)",
+      "query": "Simulate the development value for a parcel mix of 100 units of industrial land and 20 units of residential land, and report the GDV yield.",
+      "expected": {
+        "workflows": ["techno_economic"],
+        "agents": ["asset_sim_engineer"],
+        "tools": ["simulate_blend"],
+        "models_any": ["deepseek-v4-pro"],
+        "answer_contains_any": ["development", "yield", "GDV"],
+        "grounded": true
+      }
+    },
+    {
+      "id": "financial_compare_industrial",
+      "capability": "Financial / candidate comparison",
+      "query": "Compare the top industrial land sites in CountryA by capacity and relevance in a table.",
+      "expected": {
+        "workflows": ["techno_economic"],
+        "agents": ["financial_analyst"],
+        "tools": ["compare_entities"],
+        "artifacts_any": ["table"],
+        "models_any": ["deepseek-v4-pro"],
+        "answer_contains_any": ["industrial land", "CountryA", "capacity"],
+        "grounded": true
+      }
+    },
+    {
+      "id": "executive_memo",
+      "capability": "Reporting (high-complexity -> Claude Opus)",
+      "query": "Write a concise executive memo on the CountryA industrial land opportunity for an investment committee.",
+      "expected": {
+        "workflows": ["synthesis_reporting"],
+        "agents": ["report_writer", "executive_summarizer"],
+        "tools": ["compose_report"],
+        "models_any": ["claude-opus-4-8"],
+        "high_complexity_expected": true,
+        "answer_contains_any": ["CountryA", "land", "memo", "opportunity"],
+        "grounded": false
+      }
+    },
+    {
+      "id": "complex_multi_workflow",
+      "capability": "Complex multi-workflow (the flagship)",
+      "query": "Compare the top industrial land sites in CountryA, simulate the development value for a 100-unit industrial + 20-unit residential parcel mix, assess the market and regulatory context, and write an executive memo with a recommendation for an investment committee.",
+      "expected": {
+        "workflows": ["knowledge_discovery", "techno_economic", "synthesis_reporting"],
+        "agents": ["kg_search_analyst", "asset_sim_engineer", "report_writer", "executive_summarizer"],
+        "tools": ["kg_search", "simulate_blend", "compose_report"],
+        "models_any": ["deepseek-v4-pro", "claude-opus-4-8"],
+        "high_complexity_expected": true,
+        "answer_contains_any": ["CountryA", "land", "yield", "recommend"],
+        "grounded": true
+      }
+    }
+  ]
+}

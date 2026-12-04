@@ -1,0 +1,11 @@
+# Dev / test / CI dependencies — NOT installed in the production image (D-054).
+# Install with:  pip install -r requirements-dev.txt
+-r requirements.txt
+
+pytest>=8.0.0
+pytest-cov>=5.0.0
+ruff>=0.6.0
+mypy>=1.11.0
+bandit>=1.7
+pip-audit>=2.10.0
+pip-tools>=7.4.0   # `make lock` → requirements.lock (D-035 reproducible installs)

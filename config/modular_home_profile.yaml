@@ -1,0 +1,45 @@
+# Modular-home land-sourcing profile — the GUIDING business framing for the whole
+# platform (search → ranking → reasoning). General & country-agnostic: defaults
+# apply everywhere; a country pack may override any key under `modular_home:`.
+# The deterministic ModularSuitability scorer (services/modular_suitability.py)
+# reads this to gate + score every parcel for "can we build modular homes here?".
+
+# Land-use / zoning values (case-insensitive substring match) that permit
+# residential / modular construction. Matched against the parcel's authoritative
+# land_use_official first, then the listing current_zoning_type. English-only and
+# general by default; a country whose registry returns localized land-use terms
+# adds those terms via a per-country pack override (modular_home.residential_zoning_tokens).
+residential_zoning_tokens:
+  - residential
+  - mixed
+  - mixed_development
+  - mixed_use
+  - transit_oriented
+  - housing
+  - dwelling
+
+# Plot surface area (m²) suitable for a modular-home project. Below `min` is too
+# small for even one unit + setbacks; above `max` is land-banking/subdivision, not
+# a single modular project. The [ideal_min, ideal_max] band scores 1.0.
+plot_area_sqm:
+  min: 300
+  ideal_min: 500
+  ideal_max: 5000
+  max: 20000
+
+# Physical buildability limits for modular units (deterministic hard/soft gates).
+buildability:
+  max_terrain_slope_pct: 15.0      # modular pads want gentle ground
+  disallow_flood_ratings: [extreme, high]
+  disallow_high_voltage_intersect: true
+  min_permitted_far: 0.3           # enough density to place units (FAR from zoning_far_table)
+
+# Utility access requirement. No per-parcel utility feed exists yet, so this is
+# best-effort/off by default (documented gap) — reasoning notes it qualitatively.
+utilities:
+  require_access: false
+
+# Cluster shape for "a group of modular homes on nearby parcels" (Phase D).
+cluster:
+  min_parcels: 3
+  max_spacing_km: 5.0

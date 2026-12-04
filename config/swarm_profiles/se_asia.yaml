@@ -1,0 +1,68 @@
+# SE-Asia autonomous validation profile (M8).
+#
+# The June-2026 stabilization-sprint milestone: a multi-hour autonomous SE-Asia
+# continent walk. SHADOW by default (plans + reads KG priors, ZERO spend, no
+# jobs) so the operator can prove the loop first. For the live run, override
+# `REOS_SWARM_MODE=live` and add API keys + AuraDB creds — the daily USD
+# kill-switch + cost-unit ceiling below stay armed.
+#
+# Apply with the launcher:  SWARM_PROFILE=se_asia make swarm-run            (shadow)
+#   live:  SWARM_PROFILE=se_asia REOS_SWARM_MODE=live make swarm-run ARGS=--daemon
+# Inspect: python -m src.runtime.swarm.profiles --show se_asia
+name: se_asia
+description: SE-Asia continent walk — the multi-hour autonomous validation run.
+env:
+  REOS_SWARM_ENABLED: "1"
+  REOS_SWARM_MODE: "shadow"            # operator flips to "live" for the real run
+  REOS_SWARM_REGION_SOURCE: "global"   # A1 — walk H3 land regions, never repeating
+  REOS_SWARM_CONTINENT_ORDER: "asia"   # SE-Asia first
+  # Restrict the Asia walk to Southeast-Asian countries (else it samples Siberia,
+  # Central Asia, etc.). Works with land_filter=nominatim (free, cockpit default)
+  # or land_filter=google (paid, full signal).
+  REOS_SWARM_COUNTRY_ALLOWLIST: "MY,ID,TH,VN,PH,SG,KH,LA,MM,BN,TL"
+  REOS_SWARM_REGION_RESOLUTION: "2"
+  REOS_SWARM_REGION_RADIUS_KM: "100"
+  REOS_SWARM_REGION_BATCH: "4"
+  # Default to google reverse-geocode so the COUNTRY_ALLOWLIST above is valid —
+  # the allowlist needs per-cell country resolution (SwarmConfig.from_env raises
+  # otherwise). The cockpit/operator may override to nominatim (free); the
+  # profile's setdefault semantics keep any explicit value.
+  REOS_SWARM_LAND_FILTER: "google"
+  REOS_SWARM_TYPE_DETECTION: "1"       # A2 — per-region asset-class detection (corpus; free)
+  REOS_SWARM_AUTO_CREATE_EXPERTS: "1"  # A3 — create experts for unsupported asset classes
+  REOS_SWARM_REGION_CONCURRENCY: "3"   # M3 — Swarm Master fan-out
+  REOS_SWARM_DESK_CONCURRENCY: "2"     # M3 — Region Planner fan-out
+  REOS_SWARM_SUBAGENT_DAG: "1"         # M4 — annotate desks with the sub-agent DAG
+  # Cost-unit ceiling: high enough that the real-money $ kill-switch (below) is
+  # the binding limit, not the unit gate. At 200 the first cycle (16 desks ≈
+  # 400u) exhausted the day; 3000 lets the swarm keep discovering until it has
+  # spent the $25 cap, then it pauses. Lower REOS_SWARM_DAILY_USD_CEILING to
+  # spend less; that is the real money knob.
+  REOS_SWARM_DAILY_BUDGET_UNITS: "3000"
+  REOS_SWARM_DAILY_USD_CEILING: "25"   # M2 — daily $ kill-switch (the real money cap)
+  REOS_SWARM_INTERVAL_SECONDS: "1800"  # daemon loop cadence
+  # Cost levers — recover ~40–55% of run cost, no functionality loss
+  # (see docs/operations/api-strategy.md §6 Cost optimization).
+  REOS_LANDINTEL_TIER_SCHEDULE_KM: "25,50"   # Lever 2 — drop 75/100 km tiers (~⅓ fewer Google calls)
+  REOS_ANTHROPIC_PROMPT_CACHE_BETA: "1"      # Lever 3 — Anthropic ephemeral prompt cache (cache_read>0)
+  REOS_LANDINTEL_WEB_EVIDENCE_TOP_N: "60"    # Lever 4 — Brave web evidence only for Top-N (tail uses baseline)
+  # REOS_LANDINTEL_LLM_PROVIDER: cockpit choice (deepseek for zero-cost, claude for full power)
+  REOS_MODEL_ROUTER: "1"               # M1 — DeepSeek-first tiered routing
+  REOS_KG_STORE: "neo4j"               # B0 — native-graph KG (falls back to JSON w/o creds)
+  REOS_KG_CROSS_RUN_WRITEBACK: "1"     # promote approved candidates into Neo4j (cross-run accumulation)
+  REOS_KG_REVERSE_GEOCODE: "1"         # fill real locality/region/address from coordinates (cached)
+  # Integrated Google APIs. ONE key covers all of them — every provider falls
+  # back to GOOGLE_PLACES_API_KEY when no dedicated GOOGLE_<X>_API_KEY is set.
+  # You only need to ENABLE each API in the Google Cloud Console (+ billing).
+  # Any API you DON'T enable simply no-ops (403 → None), so leaving these on is
+  # safe; turn one to "0" to skip its calls entirely.
+  REOS_GOOGLE_PLACE_DETAILS_ENABLED: "1"      # reviews→Tier-1 evidence + phone/hours/rating (high value)
+  REOS_SWARM_GEO_ENRICH: "1"                  # run the per-entity geo-enrichment pass each cycle
+  REOS_GOOGLE_AIR_QUALITY_ENABLED: "1"        # ambient AQI → Environmental specialist rule
+  REOS_GOOGLE_ELEVATION_ENABLED: "1"          # DEM metres → gradient/logistics costing
+  REOS_GOOGLE_SOLAR_ENABLED: "1"              # rooftop solar potential → ESG optionality
+  REOS_GOOGLE_ADDRESS_VALIDATION_ENABLED: "1" # canonical address → KG dedup blocking key
+  # Routes has NO consumer in the swarm loop yet (portfolio-router only), so it
+  # is left OFF — enabling it would never make a call. Turn on once the
+  # portfolio router consumes it.
+  REOS_GOOGLE_ROUTES_ENABLED: "0"

@@ -1,0 +1,25 @@
+# ops/cron/finetune_gatv2.cron
+# Platform LandIntel — Roadmap 2.1 (Step 13).
+#
+# Weekly GATv2 fine-tuning cron entry. The trigger script is gated on a
+# minimum-label-count threshold so a quiet week never bumps the model
+# version without genuinely new signal.
+#
+# Install on the analyst node by appending this block to the crontab
+# (`crontab -e`) or by symlinking to /etc/cron.d/ — both work.
+#
+# Variables the operator should adjust:
+#   PROJECT_ROOT  — absolute path to the platform-landintel checkout
+#   MIN_LABELS    — minimum NDJSON label count to trigger a refit
+#                   (default 50; raise if the run cadence is high)
+#
+# Schedule: every Sunday at 02:30 local time. Picked because runs slow
+# down on weekends in most analyst calendars, so the GPU is free.
+
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+PROJECT_ROOT=/srv/platform-landintel
+MIN_LABELS=50
+
+# Weekly: count labels, refit if ≥ MIN_LABELS, otherwise log + skip.
+30 2 * * 0 cd $PROJECT_ROOT && .venv/bin/python -m scripts.finetune_gatv2 --min-label-count $MIN_LABELS >> data/.finetune_gatv2.log 2>&1

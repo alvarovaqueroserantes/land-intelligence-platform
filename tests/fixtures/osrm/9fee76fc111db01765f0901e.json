@@ -1,0 +1,24 @@
+{
+  "code": "Ok",
+  "routes": [
+    {
+      "distance": 15234.5,
+      "duration": 1287.3,
+      "geometry": "",
+      "legs": [
+        {
+          "distance": 15234.5,
+          "duration": 1287.3,
+          "summary": "",
+          "steps": []
+        }
+      ],
+      "weight_name": "routability",
+      "weight": 1287.3
+    }
+  ],
+  "waypoints": [
+    { "name": "", "location": [103.000123, 2.000456], "hint": "" },
+    { "name": "", "location": [103.100789, 2.100321], "hint": "" }
+  ]
+}

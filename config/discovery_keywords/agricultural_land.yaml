@@ -1,0 +1,70 @@
+# Agricultural land — farmland / plantation land.
+# Platform LandIntel asset class.
+schema_version: "1.0.0"
+category: agricultural_land
+optimizer_category: agricultural_land
+target_id: agricultural_land_target
+asset_role: greenfield
+collection_alias: agricultural_land_sources
+priority_weight: 0.7
+osm_tags:
+  - "landuse=farmland"
+  - "landuse=farmyard"
+nace_codes: ["68.10", "01.50"]
+languages:
+  en:
+    synonyms:
+      - "agricultural land for sale"
+      - "farmland for sale"
+      - "plantation land for sale"
+      - "farm land development"
+      - "orchard land for sale"
+      - "paddy land for sale"
+    exclusions:
+      - "farm equipment for sale"
+      - "agricultural produce market"
+  ms:
+    synonyms:
+      - "tanah pertanian untuk dijual"
+      - "tanah ladang untuk dijual"
+      - "tanah perladangan"
+  zh:
+    synonyms:
+      - "农业用地出售"
+      - "农田出售"
+      - "种植园土地出售"
+  ta:
+    synonyms:
+      - "விவசாய நிலம் விற்பனைக்கு"
+      - "பண்ணை நிலம் விற்பனைக்கு"
+  vi:
+    synonyms:
+      - "đất nông nghiệp bán"
+      - "đất trang trại bán"
+  th:
+    synonyms:
+      - "ที่ดินเกษตรขาย"
+      - "ที่ดินสวนขาย"
+  id:
+    synonyms:
+      - "tanah pertanian dijual"
+      - "lahan perkebunan dijual"
+country_overrides:
+  MY: { priority_weight: 0.7 }
+  ID: { priority_weight: 0.8 }
+  TH: { priority_weight: 0.75 }
+
+valuation_factors:
+  area_sqm: 40000
+  price_per_sqm: 50
+  permitted_far: 0.1
+  gdv_reference: 5000000
+  confidence_floor: 0.40
+  confidence_ceiling_with_registry_lookup: 0.65
+  unit: "buildable gross development value (price_per_sqm × area_sqm × permitted_far)"
+  source: "Representative agricultural-plot economics: median regional farmland price × typical holding × low FAR"
+
+price_bounds:
+  gdv_min: 100000
+  gdv_max: 200000000
+  rationale: "Large low-FAR farmland/plantation holdings at low per-m² prices map to ~0.1M–200M GDV"

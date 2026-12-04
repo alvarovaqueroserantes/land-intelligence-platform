@@ -1,0 +1,12 @@
+{
+  "satellite_match": "likely_present",
+  "confidence": 0.82,
+  "detected_footprint_m2": 18500,
+  "reasons": "Two long warehouse-style buildings with retention ponds and a cleared loading bay clearly visible at image centre.",
+  "detected_features": [
+    "long_warehouse",
+    "retention_pond_cluster",
+    "cleared_lot_bay",
+    "industrial_access_road"
+  ]
+}

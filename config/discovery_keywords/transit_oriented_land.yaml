@@ -1,0 +1,69 @@
+# Transit-oriented land — TOD parcels near transit nodes (stations, interchanges).
+# Platform LandIntel asset class.
+schema_version: "1.0.0"
+category: transit_oriented_land
+optimizer_category: transit_oriented_land
+target_id: transit_oriented_land_target
+asset_role: rezoning_play
+collection_alias: transit_oriented_land_sources
+priority_weight: 0.65
+osm_tags:
+  - "landuse=commercial"
+  - "public_transport=station"
+nace_codes: ["68.10", "41.10"]
+languages:
+  en:
+    synonyms:
+      - "transit oriented development land"
+      - "land near MRT station for sale"
+      - "TOD development site"
+      - "land near train station for sale"
+      - "land near interchange for sale"
+      - "transit hub development land"
+    exclusions:
+      - "transit pass"
+      - "station parking"
+  ms:
+    synonyms:
+      - "tanah pembangunan berorientasikan transit"
+      - "tanah berhampiran stesen MRT"
+      - "tapak pembangunan TOD"
+  zh:
+    synonyms:
+      - "公共交通导向开发用地"
+      - "地铁站附近土地出售"
+      - "轨道交通枢纽开发用地"
+  ta:
+    synonyms:
+      - "போக்குவரத்து சார்ந்த மேம்பாட்டு நிலம்"
+      - "எம்.ஆர்.டி நிலையம் அருகே நிலம்"
+  vi:
+    synonyms:
+      - "đất phát triển định hướng giao thông công cộng"
+      - "đất gần ga tàu điện"
+  th:
+    synonyms:
+      - "ที่ดินพัฒนารอบสถานีขนส่ง"
+      - "ที่ดินใกล้สถานีรถไฟฟ้า"
+  id:
+    synonyms:
+      - "tanah pengembangan berorientasi transit"
+      - "lahan dekat stasiun MRT"
+country_overrides:
+  MY: { priority_weight: 0.65 }
+  SG: { priority_weight: 0.9 }
+
+valuation_factors:
+  area_sqm: 6000
+  price_per_sqm: 3500
+  permitted_far: 4.0
+  gdv_reference: 90000000
+  confidence_floor: 0.45
+  confidence_ceiling_with_registry_lookup: 0.70
+  unit: "buildable gross development value (price_per_sqm × area_sqm × permitted_far)"
+  source: "Representative TOD-plot economics: median transit-adjacent land price × typical plot × high FAR"
+
+price_bounds:
+  gdv_min: 2000000
+  gdv_max: 900000000
+  rationale: "High-FAR transit-adjacent parcels at premium prices map to ~2M–900M GDV"

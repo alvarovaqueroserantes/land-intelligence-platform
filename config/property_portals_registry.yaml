@@ -1,0 +1,80 @@
+# Global Property Portal Registry — per-country listing portals with CSS selectors.
+# Consumed by country_scraper.py and catalyst_scout.py MarketSweep for structured
+# property listing extraction.
+#
+# Each portal entry: { name, url, type, country, language, selectors: {card, title, price, area, url} }
+# Types: property_portal, land_specialist, commercial, residential, government_registry
+# Selectors are CSS selectors for BeautifulSoup extraction.
+# null selectors mean "not easily scraped — use API or manual".
+
+version: 1
+
+portals:
+  # ── SE Asia ──────────────────────────────────────────────────────────────
+  - { name: "PropertyGuru MY", url: "https://www.propertyguru.com.my", type: "property_portal", country: "MY", language: "en",
+      selectors: { card: ".listing-card", title: ".listing-title", price: ".listing-price", area: ".listing-area", url: "a.listing-link" } }
+  - { name: "iProperty MY", url: "https://www.iproperty.com.my", type: "property_portal", country: "MY", language: "en",
+      selectors: { card: ".property-card", title: ".property-title", price: ".property-price", area: ".property-area", url: "a.property-link" } }
+  - { name: "PropertyGuru SG", url: "https://www.propertyguru.com.sg", type: "property_portal", country: "SG", language: "en",
+      selectors: { card: ".listing-card", title: ".listing-title", price: ".listing-price", area: ".listing-area", url: "a.listing-link" } }
+  - { name: "AGENCYC SPACE", url: "https://www.agencyc.gov.sg/realEstateIIWeb", type: "government_registry", country: "SG", language: "en",
+      selectors: null }
+  - { name: "PropertyGuru TH", url: "https://www.propertyguru.co.th", type: "property_portal", country: "TH", language: "th",
+      selectors: { card: ".listing-card", title: ".listing-title", price: ".listing-price", area: null, url: "a.listing-link" } }
+  - { name: "DotProperty TH", url: "https://www.dotproperty.co.th", type: "property_portal", country: "TH", language: "th",
+      selectors: { card: ".property-item", title: ".property-title", price: ".property-price", area: null, url: "a" } }
+  - { name: "Batdongsan VN", url: "https://batdongsan.com.vn", type: "property_portal", country: "VN", language: "vi",
+      selectors: { card: ".product-item", title: ".product-title", price: ".product-price", area: ".product-area", url: "a" } }
+  - { name: "Lamudi PH", url: "https://www.lamudi.com.ph", type: "property_portal", country: "PH", language: "en",
+      selectors: { card: ".listing-item", title: ".listing-title", price: ".listing-price", area: null, url: "a.listing-link" } }
+  - { name: "Rumah123 ID", url: "https://www.rumah123.com", type: "property_portal", country: "ID", language: "id",
+      selectors: { card: ".property-card", title: ".property-title", price: ".property-price", area: null, url: "a" } }
+
+  # ── South Asia ───────────────────────────────────────────────────────────
+  - { name: "99acres", url: "https://www.99acres.com", type: "property_portal", country: "IN", language: "en",
+      selectors: { card: ".projectTuple", title: ".projectTuple__projectName", price: ".projectTuple__price", area: null, url: "a" } }
+  - { name: "Housing.com", url: "https://housing.com", type: "property_portal", country: "IN", language: "en",
+      selectors: { card: ".listing-card", title: ".listing-title", price: ".listing-price", area: ".listing-area", url: "a" } }
+  - { name: "Magicbricks", url: "https://www.magicbricks.com", type: "property_portal", country: "IN", language: "en",
+      selectors: { card: ".mb-srp__card", title: ".mb-srp__card--title", price: ".mb-srp__card--price", area: null, url: "a" } }
+  - { name: "Zameen PK", url: "https://www.zameen.com", type: "property_portal", country: "PK", language: "en",
+      selectors: { card: ".property-card", title: ".property-title", price: ".property-price", area: null, url: "a" } }
+
+  # ── Middle East ──────────────────────────────────────────────────────────
+  - { name: "Bayut AE", url: "https://www.bayut.com", type: "property_portal", country: "AE", language: "en",
+      selectors: { card: ".listing-card", title: ".listing-title", price: ".listing-price", area: null, url: "a" } }
+  - { name: "PropertyFinder AE", url: "https://www.propertyfinder.ae", type: "property_portal", country: "AE", language: "en",
+      selectors: { card: ".card-list__item", title: ".card-title", price: ".card-price", area: null, url: "a" } }
+  - { name: "Sahibinden TR", url: "https://www.sahibinden.com", type: "property_portal", country: "TR", language: "tr",
+      selectors: { card: ".searchResultsItem", title: ".classifiedTitle", price: ".classified-price", area: null, url: "a" } }
+
+  # ── Europe ───────────────────────────────────────────────────────────────
+  - { name: "Rightmove UK", url: "https://www.rightmove.co.uk", type: "property_portal", country: "GB", language: "en",
+      selectors: { card: ".propertyCard", title: ".propertyCard-title", price: ".propertyCard-price", area: null, url: "a.propertyCard-link" } }
+  - { name: "Zoopla UK", url: "https://www.zoopla.co.uk", type: "property_portal", country: "GB", language: "en",
+      selectors: { card: ".listing-card", title: ".listing-title", price: ".listing-price", area: null, url: "a" } }
+  - { name: "Idealista ES", url: "https://www.idealista.com", type: "property_portal", country: "ES", language: "es",
+      selectors: { card: ".item", title: ".item-link", price: ".item-price", area: ".item-detail", url: "a.item-link" } }
+  # Funda NL removed 2026-09-13: its terms ban scraping and AI use (src/runtime/url_safety.py TOS_BLOCKED_DOMAINS).
+  - { name: "Immoscout24 DE", url: "https://www.immobilienscout24.de", type: "property_portal", country: "DE", language: "de",
+      selectors: { card: ".result-list-entry", title: ".result-list-entry__title", price: ".result-list-entry__price", area: null, url: "a" } }
+
+  # ── Americas ─────────────────────────────────────────────────────────────
+  - { name: "Zillow US", url: "https://www.zillow.com", type: "property_portal", country: "US", language: "en",
+      selectors: { card: ".property-card", title: ".property-card-title", price: ".property-card-price", area: null, url: "a.property-card-link" } }
+  - { name: "Realtor.com US", url: "https://www.realtor.com", type: "property_portal", country: "US", language: "en",
+      selectors: { card: ".property-card", title: ".property-title", price: ".property-price", area: null, url: "a" } }
+  - { name: "Zolo CA", url: "https://www.zolo.ca", type: "property_portal", country: "CA", language: "en",
+      selectors: { card: ".listing-card", title: ".listing-title", price: ".listing-price", area: null, url: "a" } }
+  - { name: "VivaReal BR", url: "https://www.vivareal.com.br", type: "property_portal", country: "BR", language: "pt",
+      selectors: { card: ".property-card", title: ".property-title", price: ".property-price", area: null, url: "a" } }
+  - { name: "Inmuebles24 MX", url: "https://www.inmuebles24.com", type: "property_portal", country: "MX", language: "es",
+      selectors: { card: ".posting-card", title: ".posting-title", price: ".posting-price", area: null, url: "a" } }
+
+  # ── Oceania ──────────────────────────────────────────────────────────────
+  - { name: "Realestate.com.au", url: "https://www.realestate.com.au", type: "property_portal", country: "AU", language: "en",
+      selectors: { card: ".property-card", title: ".property-title", price: ".property-price", area: null, url: "a" } }
+
+  # ── Africa ───────────────────────────────────────────────────────────────
+  - { name: "Property24 ZA", url: "https://www.property24.com", type: "property_portal", country: "ZA", language: "en",
+      selectors: { card: ".listing-card", title: ".listing-title", price: ".listing-price", area: null, url: "a" } }

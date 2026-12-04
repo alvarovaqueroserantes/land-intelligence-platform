@@ -1,0 +1,272 @@
+# Platform LandIntel — Kubernetes Deployment Manifests
+# Production-ready deployment for the LandIntel platform.
+#
+# Usage:
+#   kubectl apply -f k8s/namespace.yaml
+#   kubectl apply -f k8s/deployment.yaml
+#   kubectl apply -f k8s/hpa.yaml
+#
+# Prerequisites:
+#   - Docker image built and pushed: docker build -t platform-landintel:latest .
+#   - Secrets: kubectl create secret generic landintel-secrets --from-env-file=.env
+#   - Neo4j (optional): helm install neo4j neo4j/neo4j --set neo4j.password=...
+#   - Redis (optional): helm install redis bitnami/redis
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: landintel
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: landintel-config
+  namespace: landintel
+data:
+  REOS_KG_STORE: "json"
+  REOS_VECTOR_STORE: "faiss"
+  REOS_SWARM_MODE: "shadow"
+  REOS_HYBRID_GRAPHRAG_ENABLED: "1"
+  REOS_LEARNED_VALUATION_PRIORS: "1"
+  REOS_TIERED_ENTITY_RESOLUTION: "1"
+  REOS_COUNTRY_BOOTSTRAP_ENABLED: "1"
+  REOS_COUNTRY_RAG_ENRICH_ENABLED: "1"
+  REOS_CROSS_COUNTRY_TRANSFER_ENABLED: "1"
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: landintel-secrets
+  namespace: landintel
+type: Opaque
+stringData:
+  CLAUDE_API_KEY: "change-me"
+  GOOGLE_PLACES_API_KEY: "change-me"
+  BRAVE_SEARCH_API_KEY: "change-me"
+  DEEPSEEK_API_KEY: "change-me"
+  # Uncomment and populate for production DB backends:
+  # NEO4J_URI: "neo4j+s://your-instance.databases.neo4j.io"
+  # NEO4J_USERNAME: "neo4j"
+  # NEO4J_PASSWORD: "replace_me"
+  # REOS_POSTGRES_DSN: "<REDACTED>host:5432/landintel"
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: landintel-backend
+  namespace: landintel
+  labels:
+    app: landintel
+    component: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: landintel
+      component: backend
+  template:
+    metadata:
+      labels:
+        app: landintel
+        component: backend
+    spec:
+      containers:
+        - name: backend
+          image: platform-landintel:latest
+          imagePullPolicy: IfNotPresent
+          command: ["uvicorn", "src.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+          ports:
+            - containerPort: 8000
+              name: http
+          envFrom:
+            - configMapRef:
+                name: landintel-config
+            - secretRef:
+                name: landintel-secrets
+          env:
+            - name: REOS_API_BASE_URL
+              value: "http://0.0.0.0:8000"
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2"
+              memory: "4Gi"
+          livenessProbe:
+            httpGet:
+              path: /docs
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/v1/swarm/telemetry
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: cache
+              mountPath: /app/cache
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: landintel-data
+        - name: cache
+          emptyDir: {}
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: landintel-frontend
+  namespace: landintel
+  labels:
+    app: landintel
+    component: frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: landintel
+      component: frontend
+  template:
+    metadata:
+      labels:
+        app: landintel
+        component: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: platform-landintel-frontend:latest
+          imagePullPolicy: IfNotPresent
+          command: ["npm", "run", "start"]
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: NEXT_PUBLIC_API_URL
+              value: "http://landintel-backend:8000"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+          livenessProbe:
+            httpGet:
+              path: /swarm
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 30
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: landintel-backend
+  namespace: landintel
+spec:
+  selector:
+    app: landintel
+    component: backend
+  ports:
+    - port: 8000
+      targetPort: 8000
+      name: http
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: landintel-frontend
+  namespace: landintel
+spec:
+  selector:
+    app: landintel
+    component: frontend
+  ports:
+    - port: 3000
+      targetPort: 3000
+      name: http
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: landintel-data
+  namespace: landintel
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: landintel-backend-hpa
+  namespace: landintel
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: landintel-backend
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: landintel-ingress
+  namespace: landintel
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - landintel.example.com
+      secretName: landintel-tls
+  rules:
+    - host: landintel.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: landintel-backend
+                port:
+                  number: 8000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: landintel-frontend
+                port:
+                  number: 3000

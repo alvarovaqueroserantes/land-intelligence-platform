@@ -1,0 +1,170 @@
+# CountryB Country Pack — Platform LandIntel (real-estate / land-hunting).
+#
+# Numbers sourced from the Platform LandIntel RAG corpus
+# (data/00_client_inputs/{market_intelligence,land_valuation,cadastral_land_law}):
+#   • price/sqm: price_per_sqm_benchmarks_seasia.csv (CITYM secondary apartment
+#     ~US$4,057/sqm Q3 2025; CityL ~US$3,804/sqm) + yields_pricing_and_absorption.md
+#   • logistics: ready-built-warehouse occupancy ~96%, rents ~US$5.04/sqm/mo
+#   • taxes: transaction_costs_by_country_seasia.csv (registration 0.5% capped
+#     VND 500m; PIT 2% on transfer)
+# Local-currency figures use ~VND 25,400 / USD. Conservative posture.
+
+schema_version: "1.0.0"
+
+# ── 1. Identity ──────────────────────────────────────────────────────
+country_iso2: "VN"
+country_name: "CountryB"
+
+# ── 2. Currency ──────────────────────────────────────────────────────
+currency:
+  iso: "VND"
+  eur_local_exchange_rate: 27500.0   # EUR→VND approx (operator can refresh)
+
+# ── 3. Geopolitical ──────────────────────────────────────────────────
+border_pairs: []
+
+# ── 4. Languages ─────────────────────────────────────────────────────
+languages:
+  primary:
+    code: "vi"
+    name: "CountryB"
+  secondary:
+    - { code: "en", name: "English", weight: 0.10 }
+
+# ── 5. Registries ────────────────────────────────────────────────────
+registries:
+  - id: "vn_land_price_table"
+    name: "Provincial land-price tables (bảng giá đất)"
+    enricher: "local_plan"
+    csv: "data/04_external/vn_land_price_tables.csv"
+    categories: null
+    match:
+      haversine_threshold_km: 0.5
+      name_jaccard_threshold: 0.6
+
+# ── 6. Country-wide land / real-estate development economics (VND/m²) ─
+land_economics:
+  sale_price_per_sqm_by_zoning:
+    industrial: 18000000     # ~US$700; IZ/ready-built-warehouse land
+    residential: 90000000    # ~US$3,500 CITYM/CityL apartment blended
+    commercial: 130000000    # ~US$5,100 CBD office/retail
+    agricultural: 600000     # ~US$24 rural land
+    mixed_use: 100000000
+    transit_oriented: 140000000
+  construction_cost_per_sqm:
+    industrial: 11000000
+    residential: 22000000
+    commercial: 32000000
+    agricultural: 3000000
+    mixed_use: 28000000
+    transit_oriented: 34000000
+  # No RPGT; seller pays flat 2% Personal Income Tax on transfer value.
+  rpgt_rate_pct: 2.0
+  # Registration (title) fee 0.5% on land-price-table value.
+  stamp_duty_pct: 0.5
+  rezoning_timeline_months: 30
+
+# ── 6b. Government portals (consumed by Spec-1 CatalystScout) ─────────
+government_portals:
+  - { name: "MPI",  url: "https://www.mpi.gov.vn",   type: "planning" }
+  - { name: "MONRE", url: "https://www.monre.gov.vn", type: "land_registry" }
+  - { name: "GSO",  url: "https://www.gso.gov.vn",   type: "statistics" }
+
+# ── 7. Per-asset-class land economics + valuation bounds ─────────────
+categories:
+
+  industrial_land:
+    isic: "6810"
+    zoning: "industrial"
+    valuation_factors:
+      permitted_far: 1.5
+      sale_price_per_sqm: 18000000
+      construction_cost_per_sqm: 11000000
+      unit: "VND per m² of built floor area"
+      source: "IZ land + ready-built warehouse (~96% occupancy); RAG corpus"
+      confidence_floor: 0.46
+      confidence_ceiling_with_registry_lookup: 0.70
+    price_bounds:
+      sale_price_per_sqm_min: 9000000
+      sale_price_per_sqm_max: 40000000
+      rationale: "South/North VN industrial corridors; logistics is the regional tight spot"
+
+  residential_land:
+    isic: "6810"
+    zoning: "residential"
+    valuation_factors:
+      permitted_far: 3.5
+      sale_price_per_sqm: 90000000
+      construction_cost_per_sqm: 22000000
+      unit: "VND per m² of built floor area"
+      source: "CITYM secondary apartment ~US$4,057/sqm (+24% YoY); CityL ~US$3,804 (RAG corpus)"
+      confidence_floor: 0.48
+      confidence_ceiling_with_registry_lookup: 0.70
+    price_bounds:
+      sale_price_per_sqm_min: 45000000
+      sale_price_per_sqm_max: 180000000
+      rationale: "CITYM/CityL apartment built-up; strong YoY price growth"
+
+  commercial_land:
+    isic: "6810"
+    zoning: "commercial"
+    valuation_factors:
+      permitted_far: 5.0
+      sale_price_per_sqm: 130000000
+      construction_cost_per_sqm: 32000000
+      unit: "VND per m² of built floor area"
+      source: "CITYM District-1 / CityL Example Lake CBD office; RAG corpus aggregator bands"
+      confidence_floor: 0.44
+      confidence_ceiling_with_registry_lookup: 0.66
+    price_bounds:
+      sale_price_per_sqm_min: 70000000
+      sale_price_per_sqm_max: 250000000
+      rationale: "CBD office/retail built-up; precise cap rate inside paywalled tables"
+
+  agricultural_land:
+    isic: "6810"
+    zoning: "agricultural"
+    valuation_factors:
+      permitted_far: 0.1
+      sale_price_per_sqm: 600000
+      construction_cost_per_sqm: 3000000
+      unit: "VND per m² (land-area driven)"
+      source: "Rural land-price tables; agricultural land-use tax exempted to 2030 (RAG corpus)"
+      confidence_floor: 0.38
+      confidence_ceiling_with_registry_lookup: 0.60
+    price_bounds:
+      sale_price_per_sqm_min: 150000
+      sale_price_per_sqm_max: 4000000
+      rationale: "Rural farmland; upside is a rezoning play via rezoning_probability"
+
+  mixed_development_land:
+    isic: "6810"
+    zoning: "mixed_use"
+    valuation_factors:
+      permitted_far: 4.5
+      sale_price_per_sqm: 100000000
+      construction_cost_per_sqm: 28000000
+      unit: "VND per m² of built floor area"
+      source: "Integrated township / mixed development, CITYM; blended residential+commercial (RAG corpus)"
+      confidence_floor: 0.44
+      confidence_ceiling_with_registry_lookup: 0.66
+    price_bounds:
+      sale_price_per_sqm_min: 55000000
+      sale_price_per_sqm_max: 200000000
+      rationale: "Integrated mixed-development built-up; blended band"
+
+  transit_oriented_land:
+    isic: "6810"
+    zoning: "transit_oriented"
+    valuation_factors:
+      permitted_far: 6.0
+      sale_price_per_sqm: 140000000
+      construction_cost_per_sqm: 34000000
+      unit: "VND per m² of built floor area"
+      source: "CITYM Metro Line 1-anchored parcels; RAG corpus"
+      confidence_floor: 0.50
+      confidence_ceiling_with_registry_lookup: 0.72
+    price_bounds:
+      sale_price_per_sqm_min: 70000000
+      sale_price_per_sqm_max: 280000000
+      rationale: "Metro-anchored TOD; FAR uplift near a transit node is the defining catalyst"

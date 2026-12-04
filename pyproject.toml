@@ -1,0 +1,36 @@
+# Project metadata + tool config (Phase 1B). pytest config stays in pytest.ini.
+[project]
+name = "platform-landintel"
+version = "0.2.0"
+description = "Platform LandIntel / LandIntel — agentic site-selection platform"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = [".venv", "frontend", "graphify-out", "data", "cache", "backups"]
+
+[tool.ruff.lint]
+# Conservative default set. The CI runs the full set as ADVISORY and the
+# error-class subset (E9/F63/F7/F82 — syntax + undefined names) as BLOCKING.
+select = ["E", "F", "I", "B", "UP"]
+ignore = [
+    "E501",  # line length handled by formatter, not enforced on legacy code yet
+    "B008",  # FastAPI Depends(...) in defaults is idiomatic
+]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_ignores = false
+warn_return_any = false
+check_untyped_defs = false
+exclude = ["frontend/", "graphify-out/", "tests/", "scripts/"]
+
+[tool.coverage.run]
+source = ["src"]
+omit = ["*/__pycache__/*", "*/migrations/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true

@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Development-contractor CAPEX tiers consumed by capex_resolver (W7). Each tier is selected by the per-site programme scale. Anchor sites (flagship developments with integrated infrastructure) get the hub_upcharge applied.",
+  "selection_rule": "throughput_to_tier",
+  "hub_upcharge_factor": 1.15,
+  "tiers": [
+    {
+      "tier_id": "tier_XS",
+      "label": "Compact / small-parcel development",
+      "throughput_annual_max": 10000,
+      "capex_eur_min": 3000000,
+      "capex_eur_mid": 4000000,
+      "capex_eur_max": 5000000,
+      "vendor_examples": ["boutique developer", "local contractor", "small-parcel builder"]
+    },
+    {
+      "tier_id": "tier_S",
+      "label": "Small mixed-use development",
+      "throughput_annual_max": 25000,
+      "capex_eur_min": 5000000,
+      "capex_eur_mid": 6500000,
+      "capex_eur_max": 8000000,
+      "vendor_examples": ["regional developer low-end", "mid-market builder", "standard contractor"]
+    },
+    {
+      "tier_id": "tier_M",
+      "label": "Mid-scale integrated development",
+      "throughput_annual_max": 90000,
+      "capex_eur_min": 8000000,
+      "capex_eur_mid": 12000000,
+      "capex_eur_max": 15000000,
+      "vendor_examples": ["mid-tier developer", "national builder", "standard EPC contractor"]
+    },
+    {
+      "tier_id": "tier_L",
+      "label": "Large industrial-estate anchor",
+      "throughput_annual_max": 200000,
+      "capex_eur_min": 15000000,
+      "capex_eur_mid": 18000000,
+      "capex_eur_max": 22000000,
+      "vendor_examples": ["tier-1 developer high-end", "large EPC contractor", "industrial estate builder"]
+    },
+    {
+      "tier_id": "tier_XL",
+      "label": "Multi-parcel regional masterplan",
+      "throughput_annual_max": null,
+      "capex_eur_min": 22000000,
+      "capex_eur_mid": 25000000,
+      "capex_eur_max": 30000000,
+      "vendor_examples": ["regional masterplan developer", "custom integrated development"]
+    }
+  ],
+  "_notes": {
+    "capex_eur_mid": "Default value when no other signal narrows the range. Use min/max to bracket uncertainty in Monte-Carlo (W9).",
+    "hub_upcharge_factor": "+15% for the anchor development (shared infrastructure, access roads, utility interconnects).",
+    "selection_rule": "throughput_to_tier: pick the lowest tier whose throughput_annual_max >= facility throughput. tier_XL has null cap meaning 'unbounded'."
+  }
+}

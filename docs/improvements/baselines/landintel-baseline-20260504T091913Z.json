@@ -1,0 +1,36 @@
+{
+  "run_ref": "20260504T091913Z",
+  "scenario_slug": "global_coordinate_anchor",
+  "registry_path": "data/scenarios/global_coordinate_anchor/runs/20260504T091913Z/04_agentic/maps_candidate_registry.json",
+  "captured_at": "2026-05-09T11:06:14.896015+00:00",
+  "captured_by": "user",
+  "schema_version": "1.x.y (pre-Phase-1, no schema_version field)",
+  "normalized_registry_sha256": "b81715f68b8975ed48f45acba66d58b690ae9ff681aeb5dbaac853b5cad44eb5",
+  "telemetry_summary": {
+    "registry_status": "completed",
+    "total_candidates": 28,
+    "discovery_plan_source": "rag_transfer_heuristic",
+    "discovery_plan_query_mode": "deterministic_fallback",
+    "discovery_plan_locality": "Custom 22.61613, 88.73637",
+    "discovery_plan_country": "India",
+    "target_count": 2,
+    "per_target": [
+      {
+        "target_id": "WB-CARBON-001",
+        "thermo_role": "carbon_rich",
+        "optimizer_category": "pome",
+        "candidate_count": 28
+      },
+      {
+        "target_id": "WB-NITROGEN-001",
+        "thermo_role": "nitrogen_rich",
+        "optimizer_category": "poultry",
+        "candidate_count": 0
+      }
+    ],
+    "candidates_by_provider": {
+      "brightdata_dataset": 28
+    }
+  },
+  "notes": "Phase 0 baseline. Phase 1+ schema bumps must regenerate this file AND add a row to docs/architecture/registry-schema-changelog.md §15."
+}

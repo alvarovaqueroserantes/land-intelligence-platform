@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Discounted cash-flow defaults for the Platform financial model. Per-region overrides live in financing_scenarios.json; here we externalise the values that were previously hardcoded in src/business_case/dcf_calculator.py and src/heuristics/site_selector.py.",
+  "wacc_pct": 0.08,
+  "project_lifespan_years": 20,
+  "phase_years": [0, 2, 4],
+  "base_year": 2026,
+  "devex": {
+    "fallback_fraction_of_capex": 0.05,
+    "year0_fraction": 0.40,
+    "year1_fraction": 0.60
+  },
+  "capex_deploy_year": 2,
+  "ops_start_year": 3,
+  "depreciation": {
+    "method": "straight_line",
+    "useful_life_years": 18,
+    "salvage_value_pct": 0.0
+  },
+  "working_capital_pct_revenue": 0.0,
+  "site_value_revenue_eur_per_ton": 150.0,
+  "transport_cost_eur_per_km": 0.15,
+  "transport_cost_eur_per_km_diffuse": 0.375,
+  "stochastic_mode": "scalar_legacy",
+  "_notes": {
+    "stochastic_mode": "scalar_legacy preserves today's IRR/NPV percentile heuristic; switch to 'resimulate' after W9 lands the corrected re-simulation engine.",
+    "transport_cost_eur_per_km_diffuse": "2.5x the industrial transport cost; used by aggregated multi-parcel candidates (W10) to model multi-stop access overhead.",
+    "depreciation": "Straight-line over ops years (project lifespan minus ops_start_year). Salvage_value_pct=0 means full depreciation by end of horizon."
+  }
+}

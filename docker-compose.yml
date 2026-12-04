@@ -1,0 +1,31 @@
+# Phase 1A — Postgres-everywhere. One Postgres (+ pgvector) instance is the
+# single source of truth for the KG, capacity/memory/posterior stores, the
+# vector store and run-state. Mandatory in dev/CI/prod.
+#
+#   make db-up        # start
+#   make db-migrate   # alembic upgrade head (extensions + future schema)
+#   make db-import    # one-time: load scattered JSON/SQLite state into PG
+#
+# pgvector/pgvector ships standard Postgres 16 + the `vector` extension; the
+# init script also enables `cube`/`earthdistance` for geo-proximity. PostGIS is
+# optional — the KG store's geo-index migration self-skips when it's absent.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-wtb}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wtb}
+      POSTGRES_DB: ${POSTGRES_DB:-wtb}
+    ports:
+      - "${REOS_PG_PORT:-5432}:5432"
+    volumes:
+      - wtb_pgdata:/var/lib/postgresql/data
+      - ./ops/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-wtb} -d ${POSTGRES_DB:-wtb}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  wtb_pgdata:

@@ -1,0 +1,89 @@
+# Country Pack Template
+# ─────────────────────────────────────────────────────────────────────
+# A country pack declares EVERYTHING country-specific the LandIntel
+# pipeline needs to operate against an anchor in that country:
+# registries, languages, regulators, ISIC industry codes, capacity
+# factors, currency, border-pairs.
+#
+# Copy this file to `<ISO2>.yaml` (e.g. `BR.yaml`, `ID.yaml`) and fill in
+# the values. Validation runs against `schema.json` in this directory.
+#
+# Locked-in policy (2026-05-26 PO decision): unknown countries (no pack
+# AND no `_overrides/<ISO2>.yaml`) BLOCK the pipeline with a
+# `CountryPackUnapprovedError`. The bootstrap agent (S4) drafts a
+# candidate pack to `_drafts/<ISO2>.yaml` for human approval via
+# `scripts/approve_country_pack.py`.
+
+schema_version: "1.0.0"
+
+# ─────────────────────────────────────────────────────────────────────
+# 1. Identity
+# ─────────────────────────────────────────────────────────────────────
+country_iso2: "??"                # ISO-3166 alpha-2. Required.
+country_name: "??"                # Human-readable name. Required.
+
+# ─────────────────────────────────────────────────────────────────────
+# 2. Currency + financial constants
+# ─────────────────────────────────────────────────────────────────────
+currency:
+  iso: "???"                      # ISO-4217 alpha-3 (MYR, USD, EUR, BRL, ...).
+  eur_local_exchange_rate: 1.0    # EUR → local at run start. Sprint 5 may pull this from FX API.
+
+# ─────────────────────────────────────────────────────────────────────
+# 3. Geopolitical (border friction for transport-cost penalties)
+# ─────────────────────────────────────────────────────────────────────
+border_pairs: []                  # List of { with_country: <ISO2>, border_latitude: <float> }
+# Example for CountryA: [{ with_country: SG, border_latitude: 1.45 }]
+
+# ─────────────────────────────────────────────────────────────────────
+# 4. Languages (drives polyglot router + NLLB-200 in Sprint 3)
+# ─────────────────────────────────────────────────────────────────────
+languages:
+  primary:
+    code: "en"                    # ISO-639-1
+    name: "English"
+  secondary: []                   # List of { code, name, weight: 0..1 (population share) }
+
+# ─────────────────────────────────────────────────────────────────────
+# 5. Registries (public land / property databases queried by the H2.A
+#    multi-registry fan-out)
+# ─────────────────────────────────────────────────────────────────────
+# Each registry has:
+#   id          — short slug (agencya, ptg, local_plan, ...)
+#   name        — citation string surfaced in reports
+#   csv         — path to the CSV, relative to project root
+#   enricher    — Python class to instantiate (must match
+#                 enrichers/<slug>_enricher.py)
+#   categories  — list of asset-class strings this registry covers,
+#                 or `null` for multi-asset-class (carries `zoning` column)
+#   match       — { haversine_threshold_km, name_jaccard_threshold }
+#   conversion  — (optional, registry-specific) e.g. price-index basis
+registries: []
+
+# ─────────────────────────────────────────────────────────────────────
+# 6. Country-wide land / real-estate development economics
+# ─────────────────────────────────────────────────────────────────────
+# Country-wide land / real-estate development constants (sale price by
+# zoning, construction cost, RPGT, stamp duty, rezoning timeline). All
+# prices/costs in local currency.
+land_economics:
+  sale_price_per_sqm_by_zoning: {}   # { industrial, residential, commercial, agricultural, mixed_use, transit_oriented } → price/m²
+  construction_cost_per_sqm: {}      # same keys → build cost/m²
+  rpgt_rate_pct: 0.0                 # Real Property Gains Tax (%)
+  stamp_duty_pct: 0.0                # Stamp duty on transfer (%)
+  rezoning_timeline_months: 0        # months to obtain rezoning approval
+
+# ─────────────────────────────────────────────────────────────────────
+# 7. Per-asset-class land economics + valuation bounds
+# ─────────────────────────────────────────────────────────────────────
+# Each asset class is keyed by its internal name (industrial_land,
+# residential_land, commercial_land, agricultural_land,
+# mixed_development_land, transit_oriented_land) and carries:
+#   isic                       — ISIC Rev. 4 code (real-estate: 6810)
+#   zoning                     — links to config/zoning_far_table.yaml
+#   valuation_factors          — { permitted_far, sale_price_per_sqm,
+#                                  construction_cost_per_sqm, ... }
+#   price_bounds               — per-asset-class sale-price clamp band
+#                                (sale_price_per_sqm_min / _max)
+#   default_operator_proxy     — fallback when evidence is sparse
+categories: {}

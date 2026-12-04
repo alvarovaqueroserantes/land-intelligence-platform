@@ -1,0 +1,77 @@
+# Ignore run artifacts under data/ but SHIP the curated land knowledge-base corpus
+# (data/00_client_inputs/** — the RAG source documents, public + source-attributed).
+data/*
+!data/00_client_inputs/
+# ...except data/00_client_inputs/assets/: runs write <run_ref>_regional_dossier.md there
+# (config.Paths.CLIENT_ASSET_INPUTS) and it holds local operator inputs, not corpus documents.
+data/00_client_inputs/assets/
+cache/
+.venv/
+
+# Secrets — never commit real env files (D-001). Keep only the template.
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.pytest-tmp/
+.pytest-local/
+npm-debug.log*
+manual-test-*/
+manual-test-runtime*/
+pytest-cache-files-*/
+pytest_temp_local_*/
+tmp*/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+
+# Editor / agent local state
+.continue/
+
+# TD-007 — frontend test artifacts
+frontend/test-results/
+frontend/playwright-report/
+frontend/playwright/.cache/
+frontend/coverage/
+frontend/.vitest-cache/
+
+# Per-user Claude Code state — settings.json and agents/ stay tracked
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+
+# Local workspace cleanup — failed sweep runs moved aside by hand
+_archive/
+
+# Run logs (regenerated each run; large) — keep out of git
+logs/
+
+# Root npm tooling install (deps are derived; package.json/lock stay tracked)
+/node_modules/
+
+# Frontend local env + backups (only .env.example is committed)
+frontend/.env.local
+frontend/.env.local.*
+
+# Graphify internals: ship only graph.json + reports; ignore machine-specific
+# paths, locks, derived conversions, and the local cost tracker.
+graphify-out/.graphify_*
+graphify-out/.rebuild.lock
+graphify-out/cost.json
+graphify-out/converted/
+graphify-out/cache/
+graphify-out/
+
+# A3 — dynamically generated expert packs (machine output; promote good ones to canonical)
+config/discovery_keywords/_generated/
+
+docs/conversation/
+frontend/.next-dev.stdout.log
+frontend/.next/
+# Next.js build output. It was committed once (84e58ca5) and its
+# prerender/middleware manifests tripped the secret scan: the preview-mode
+# ids Next generates at build time look like API keys.
+
+# Local data dumps and backups (never tracked: they held KG exports with third-party owner names)
+backups/

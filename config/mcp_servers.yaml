@@ -1,0 +1,63 @@
+# External MCP servers for the Agent Platform's MCP host.
+#
+# The agent ALWAYS connects to our own FastMCP server IN-MEMORY (16 land-domain
+# tools: valuation, pipeline routing, dev-score, run/registry/debate readers) —
+# no entry needed here. Servers below ADD their tools to the assistant's surface.
+#
+# Each entry is `name:` with one of:
+#   url:      <streamable-http / sse endpoint>            # remote server
+#   command:  <executable>  args: [...]  env: {KEY: val}  # stdio subprocess
+#
+# The host is FAIL-SOFT: a server that can't launch (missing package/key) just
+# logs a warning and contributes no tools — it never breaks chat. External stdio
+# servers spawn a subprocess per connect, so the aggregated tool list is cached
+# for `REOS_MCP_TOOLS_CACHE_TTL` seconds (default 30).
+#
+# ENABLED BELOW = keyless, safe, npx-runnable (no host-filesystem write, no keys).
+# The commented block lists every other server that's one uncomment away — kept
+# off by default because it needs an API key OR exposes the host filesystem/repo
+# to the agent (a deliberate security decision) OR needs `uvx`/`uv` (not on PATH
+# here; install `uv` to enable the Python-based servers).
+
+servers:
+  # Structured step-by-step reasoning scratchpad — pure reasoning, no keys, no I/O.
+  sequential-thinking:
+    command: npx
+    args: ["-y", "@modelcontextprotocol/server-sequential-thinking"]
+
+  # Persistent knowledge-graph memory across conversations — keyless; writes a
+  # single JSON file under data/runtime/ (created on first use).
+  memory:
+    command: npx
+    args: ["-y", "@modelcontextprotocol/server-memory"]
+    env:
+      MEMORY_FILE_PATH: "data/runtime/mcp_memory.json"
+
+  # Filesystem read/write SCOPED to a dedicated workspace (NOT the repo root) —
+  # the agent can persist/read scratch files but can't reach source, .env, or run
+  # artifacts. The dir is kept in git via a .gitkeep so it exists on every checkout.
+  filesystem:
+    command: npx
+    args: ["-y", "@modelcontextprotocol/server-filesystem", "./data/runtime/agent_workspace"]
+
+# ── One-uncomment-away extensions (opt-in) ────────────────────────────────────
+# Read-only web fetch (Python) — needs `uv`/`uvx` on PATH.
+#   fetch:
+#     command: uvx
+#     args: ["mcp-server-fetch"]
+#
+# Git tools scoped to the repo (Python) — needs `uv`/`uvx`; exposes repo history.
+#   git:
+#     command: uvx
+#     args: ["mcp-server-git", "--repository", "."]
+#
+# GitHub (needs a token):
+#   github:
+#     command: npx
+#     args: ["-y", "@modelcontextprotocol/server-github"]
+#     env:
+#       GITHUB_PERSONAL_ACCESS_TOKEN: "ghp_..."
+#
+# A remote Streamable-HTTP server:
+#   my-remote:
+#     url: https://mcp.example.com/mcp

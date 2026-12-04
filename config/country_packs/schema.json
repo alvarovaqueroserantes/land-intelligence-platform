@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://platform-landintel/country_pack.schema.json",
+  "title": "LandIntel Country Pack",
+  "description": "Per-country manifest of registries, languages, regulators, ISIC codes, and capacity factors. Loaded by services/country_pack.py at run start.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "country_iso2",
+    "country_name",
+    "currency",
+    "languages",
+    "registries",
+    "categories"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "country_iso2": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "country_name": {
+      "type": "string",
+      "minLength": 2
+    },
+    "currency": {
+      "type": "object",
+      "required": ["iso", "eur_local_exchange_rate"],
+      "additionalProperties": false,
+      "properties": {
+        "iso": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "eur_local_exchange_rate": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "border_pairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["with_country", "border_latitude"],
+        "additionalProperties": false,
+        "properties": {
+          "with_country": { "type": "string", "pattern": "^[A-Z]{2}$" },
+          "border_latitude": { "type": "number", "minimum": -90, "maximum": 90 }
+        }
+      }
+    },
+    "languages": {
+      "type": "object",
+      "required": ["primary"],
+      "additionalProperties": false,
+      "properties": {
+        "primary": {
+          "type": "object",
+          "required": ["code", "name"],
+          "additionalProperties": false,
+          "properties": {
+            "code": { "type": "string", "pattern": "^[a-z]{2,3}$" },
+            "name": { "type": "string", "minLength": 1 }
+          }
+        },
+        "secondary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["code", "name"],
+            "additionalProperties": false,
+            "properties": {
+              "code":   { "type": "string", "pattern": "^[a-z]{2,3}$" },
+              "name":   { "type": "string", "minLength": 1 },
+              "weight": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "registries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "enricher", "csv", "match"],
+        "additionalProperties": false,
+        "properties": {
+          "id":         { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "name":       { "type": "string", "minLength": 1 },
+          "enricher":   { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "csv":        { "type": "string", "minLength": 1 },
+          "categories": {
+            "oneOf": [
+              { "type": "null" },
+              { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+            ]
+          },
+          "match": {
+            "type": "object",
+            "required": ["haversine_threshold_km", "name_jaccard_threshold"],
+            "additionalProperties": false,
+            "properties": {
+              "haversine_threshold_km": { "type": "number", "exclusiveMinimum": 0 },
+              "name_jaccard_threshold": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          },
+          "conversion": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    "categories": {
+      "type": "object",
+      "patternProperties": {
+        "^[a-z0-9_]+$": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "isic": { "type": "string", "pattern": "^[0-9]{4}$" },
+            "zoning": { "type": "string" },
+            "valuation_factors":        { "type": "object" },
+            "default_operator_proxy":   { "type": "object" },
+            "price_bounds": {
+              "type": "object",
+              "description": "Per-asset-class valuation clamp band. gdv_min/gdv_max bound the gross development value (consumed by the specialists' constitutional clamp); sale_price_per_sqm_min/_max bound the realisable built-area sale price.",
+              "properties": {
+                "gdv_min": { "type": "number", "minimum": 0 },
+                "gdv_max": { "type": "number", "exclusiveMinimum": 0 },
+                "sale_price_per_sqm_min": { "type": "number", "minimum": 0 },
+                "sale_price_per_sqm_max": { "type": "number", "exclusiveMinimum": 0 },
+                "rationale": { "type": "string" }
+              }
+            },
+            "sentinel2_size_bands": {
+              "type": "array",
+              "description": "Optional satellite-footprint bands. size_proxy is the land size proxy a footprint (max_ha) maps onto.",
+              "items": {
+                "type": "object",
+                "required": ["max_ha", "size_proxy", "label"],
+                "properties": {
+                  "max_ha":     { "type": "number", "exclusiveMinimum": 0 },
+                  "size_proxy": { "type": "number", "exclusiveMinimum": 0 },
+                  "label":      { "type": "string" }
+                }
+              }
+            },
+            "density_coefficients": {
+              "type": "object",
+              "additionalProperties": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "government_portals": {
+      "type": "array",
+      "description": "Government planning / investment portals scraped by the Spec-1 CatalystScout agent. Each item is {name, url, type}; consumed via CountryPack.raw['government_portals'].",
+      "items": {
+        "type": "object",
+        "required": ["url"],
+        "additionalProperties": true,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "url":  { "type": "string", "minLength": 1 },
+          "type": { "type": "string", "enum": ["planning", "investment", "land_registry", "valuation", "statistics"] }
+        }
+      }
+    },
+    "land_economics": {
+      "type": "object",
+      "description": "Country-wide real-estate / land development economics (sale price by zoning, construction cost, RPGT, stamp duty, rezoning timeline). Optional but populated for Platform LandIntel geographies.",
+      "additionalProperties": true,
+      "properties": {
+        "sale_price_per_sqm_by_zoning": {
+          "type": "object",
+          "description": "Realisable sale price of BUILT floor area, in local currency per m², keyed by zoning type.",
+          "additionalProperties": { "type": "number", "minimum": 0 }
+        },
+        "construction_cost_per_sqm": {
+          "type": "object",
+          "description": "Development/construction cost per m² of built floor area, keyed by zoning type.",
+          "additionalProperties": { "type": "number", "minimum": 0 }
+        },
+        "rpgt_rate_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Real Property Gains Tax rate (percent) applied to development gains."
+        },
+        "stamp_duty_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Stamp duty (percent) on property/land transfer."
+        },
+        "rezoning_timeline_months": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Typical months to obtain a rezoning / planning-permission approval."
+        }
+      }
+    },
+    "cadastre": {
+      "type": "object",
+      "description": "Optional inline authoritative cadastre/land-registry source for this country (overrides config/cadastre_registry.yaml). Consumed by services.cadastre.adapter_for_country.",
+      "additionalProperties": true,
+      "required": ["protocol", "endpoint"],
+      "properties": {
+        "protocol": { "type": "string", "enum": ["inspire_wfs", "ogc_api_features", "national_rest"] },
+        "endpoint": { "type": "string", "minLength": 1 },
+        "layer": { "type": "string" },
+        "srs": { "type": "string" },
+        "authority": { "type": "string" },
+        "field_map": { "type": "object", "additionalProperties": { "type": "string" } },
+        "capabilities": { "type": "object", "additionalProperties": { "type": "boolean" } },
+        "params": { "type": "object", "additionalProperties": true }
+      }
+    }
+  }
+}

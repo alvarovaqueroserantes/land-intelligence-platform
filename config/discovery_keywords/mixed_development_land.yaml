@@ -1,0 +1,68 @@
+# Mixed-development land — mixed-use development sites.
+# Platform LandIntel asset class.
+schema_version: "1.0.0"
+category: mixed_development_land
+optimizer_category: mixed_development_land
+target_id: mixed_development_land_target
+asset_role: greenfield
+collection_alias: mixed_development_land_sources
+priority_weight: 0.7
+osm_tags:
+  - "landuse=commercial"
+  - "landuse=residential"
+nace_codes: ["68.10", "41.10"]
+languages:
+  en:
+    synonyms:
+      - "mixed use development land"
+      - "mixed development site for sale"
+      - "integrated development land"
+      - "mixed use plot for sale"
+      - "township development land"
+      - "mixed commercial residential land"
+    exclusions:
+      - "mixed use building for rent"
+  ms:
+    synonyms:
+      - "tanah pembangunan bercampur"
+      - "tapak pembangunan bersepadu"
+      - "tanah pembangunan guna campuran"
+  zh:
+    synonyms:
+      - "综合开发用地"
+      - "混合用途开发用地"
+      - "综合发展地块"
+  ta:
+    synonyms:
+      - "கலப்பு பயன்பாட்டு நிலம்"
+      - "ஒருங்கிணைந்த மேம்பாட்டு நிலம்"
+  vi:
+    synonyms:
+      - "đất phát triển hỗn hợp"
+      - "khu đất phức hợp"
+  th:
+    synonyms:
+      - "ที่ดินพัฒนาแบบผสมผสาน"
+      - "แปลงโครงการมิกซ์ยูส"
+  id:
+    synonyms:
+      - "tanah pengembangan campuran"
+      - "lahan superblok terpadu"
+country_overrides:
+  MY: { priority_weight: 0.7 }
+  SG: { priority_weight: 0.8 }
+
+valuation_factors:
+  area_sqm: 8000
+  price_per_sqm: 2500
+  permitted_far: 3.5
+  gdv_reference: 80000000
+  confidence_floor: 0.45
+  confidence_ceiling_with_registry_lookup: 0.70
+  unit: "buildable gross development value (price_per_sqm × area_sqm × permitted_far)"
+  source: "Representative mixed-use-plot economics: median regional mixed-use land price × typical plot × high FAR"
+
+price_bounds:
+  gdv_min: 2000000
+  gdv_max: 800000000
+  rationale: "High-FAR mixed-use development sites at regional prices map to ~2M–800M GDV"

@@ -1,0 +1,31 @@
+# GNN node-type taxonomy (Platform LandIntel land domain).
+# Externalises the NODE_TYPE_NAMES tuple in
+# src/neural_graphs/dataset_builder.py. The loader memoises this file
+# and emits a content-hash fingerprint that's pinned to each trained
+# model checkpoint — a mismatch on load raises TaxonomyMismatchError.
+# (Re-pointing these node types to the land domain deliberately changes
+# the fingerprint, so old legacy-domain checkpoints are rejected;
+# retraining against this taxonomy is deferred.)
+schema_version: "2.0.0"
+description: "Land node types consumed by the heterogeneous GAT/GNN models."
+node_types:
+  - id: 0
+    name: road_junction
+    priority: 4
+    classifier_rule: "default"
+  - id: 1
+    name: parcel
+    priority: 2
+    classifier_rule: "has_parcel_area_or_price_per_sqm"
+  - id: 2
+    name: catalyst
+    priority: 1
+    classifier_rule: "is_catalyst_anchor"
+  - id: 3
+    name: zoning_district
+    priority: 3
+    classifier_rule: "inside_zoning_district_or_high_score"
+  - id: 4
+    name: owner_company
+    priority: 1.5
+    classifier_rule: "is_owner_company"

@@ -1,0 +1,10 @@
+{
+  "satellite_match": "absent",
+  "confidence": 0.71,
+  "detected_footprint_m2": null,
+  "reasons": "Image centre is dense forest with no industrial structures visible; no signature consistent with a prime-land mill.",
+  "detected_features": [
+    "dense_forest_canopy",
+    "small_river_channel"
+  ]
+}

@@ -1,0 +1,153 @@
+# Externalised zoning / FAR (Floor Area Ratio) catalog
+#
+# Externalised land-domain zoning / FAR catalog. The
+# LandValuationOracle reads this table when computing buildable area,
+# gross development value (GDV), and the development-potential score for
+# a parcel:
+#
+#   buildable_area_sqm = area_sqm * permitted_far
+#   gdv                = buildable_area_sqm * sale_price_per_sqm
+#
+# Each row carries:
+#   • zoning                       — canonical zoning type key
+#   • permitted_far                — typical/maximum floor-area ratio
+#                                    (built floor area ÷ plot area)
+#   • typical_sale_price_per_sqm   — { low, mid, high } band of the
+#                                    realisable sale price of BUILT floor
+#                                    area, in local currency per m²
+#   • construction_cost_per_sqm    — { low, mid, high } band of the
+#                                    development/construction cost per m²
+#                                    of built floor area
+#   • source                       — citation / basis for the band
+#   • notes                        — assumptions / regional caveats
+#
+# Prices/costs below are denominated in MYR (CountryA default geography),
+# intentionally CONSERVATIVE (toward the lower-to-mid end of published
+# ranges) so the platform never inflates expected GDV. They can be
+# overridden per geography by adding a regional override file at
+# `config/zoning_far_table_<ISO2>.yaml` when local market data is
+# available, and per-country sale prices are also carried in the country
+# pack's `land_economics.sale_price_per_sqm_by_zoning` block.
+
+version: "1.0.0"
+last_reviewed: "2026-06-24"
+currency: "MYR"
+
+zoning_far:
+
+  # ── Industrial / logistics development land ──────────────────────────
+  industrial:
+    permitted_far: 1.0
+    typical_sale_price_per_sqm:
+      low: 1500
+      mid: 2200
+      high: 3500
+    construction_cost_per_sqm:
+      low: 1100
+      mid: 1500
+      high: 2100
+    source: >-
+      AGENCYA Property Market Report 2024 (industrial transactions, RegionL
+      CountryA); AGENCYB CountryA construction cost index 2024.
+    notes: >-
+      Single-storey warehouse / light-industrial. FAR ~1.0 reflects
+      low-rise, large-footprint logistics build-out. Catalyst proximity
+      (port / highway interchange) drives the upper band.
+
+  # ── Residential development plots ────────────────────────────────────
+  residential:
+    permitted_far: 2.5
+    typical_sale_price_per_sqm:
+      low: 3000
+      mid: 4800
+      high: 8000
+    construction_cost_per_sqm:
+      low: 1400
+      mid: 2000
+      high: 3200
+    source: >-
+      AGENCYA Property Market Report 2024 (residential strata + landed,
+      Region A); REHDA CountryA development cost survey 2024.
+    notes: >-
+      Mid-rise to high-rise residential. FAR 2.5 is the typical permitted
+      plot ratio for medium-density urban residential zones. TOD overlays
+      can lift FAR materially (see transit_oriented zoning).
+
+  # ── Retail / office commercial sites ─────────────────────────────────
+  commercial:
+    permitted_far: 4.0
+    typical_sale_price_per_sqm:
+      low: 5000
+      mid: 8500
+      high: 16000
+    construction_cost_per_sqm:
+      low: 1800
+      mid: 2600
+      high: 4200
+    source: >-
+      AGENCYA Property Market Report 2024 (commercial / office, Region A Example Town
+      CBD); AGENCYB high-rise commercial cost index 2024.
+    notes: >-
+      Office / retail towers. FAR 4.0 reflects high plot ratios in CBD
+      commercial zones. Highest sale-price band but also highest build
+      cost and absorption risk.
+
+  # ── Farmland / plantation land ───────────────────────────────────────
+  agricultural:
+    permitted_far: 0.1
+    typical_sale_price_per_sqm:
+      low: 30
+      mid: 90
+      high: 250
+    construction_cost_per_sqm:
+      low: 200
+      mid: 400
+      high: 800
+    source: >-
+      AGENCYA agricultural land transactions 2024 (Region A / Region C); DOA
+      CountryA plantation valuation guidelines.
+    notes: >-
+      Plantation / farmland. Very low FAR — value is land-area driven,
+      not buildable-floor driven. The development-potential upside comes
+      almost entirely from a rezoning play (agricultural → residential /
+      industrial), captured via `rezoning_probability` in the valuation
+      oracle, not from FAR.
+
+  # ── Mixed-use development sites ───────────────────────────────────────
+  mixed_use:
+    permitted_far: 3.5
+    typical_sale_price_per_sqm:
+      low: 4000
+      mid: 6800
+      high: 13000
+    construction_cost_per_sqm:
+      low: 1700
+      mid: 2400
+      high: 3900
+    source: >-
+      AGENCYA Property Market Report 2024 (integrated mixed development,
+      RegionL); REHDA mixed-development cost survey 2024.
+    notes: >-
+      Integrated residential + retail + office. Blended FAR between
+      residential and commercial. Used as the default band for parcels
+      whose intended use is not yet a single dominant class.
+
+  # ── Transit-oriented development (TOD) parcels ───────────────────────
+  transit_oriented:
+    permitted_far: 5.0
+    typical_sale_price_per_sqm:
+      low: 5500
+      mid: 9500
+      high: 18000
+    construction_cost_per_sqm:
+      low: 1900
+      mid: 2700
+      high: 4400
+    source: >-
+      AGENCYA transactions near RTS / MRT / HSR nodes 2024; SPAD/MyHSR TOD
+      density guidelines.
+    notes: >-
+      Parcels within walking distance of a transit node (RTS Link, MRT,
+      HSR station). FAR uplift (4.0 → 5.0+) is the defining catalyst.
+      Anchored_by a transit catalyst in the KG; the highest realisable
+      density band in the catalog.

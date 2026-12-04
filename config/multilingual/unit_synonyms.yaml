@@ -1,0 +1,222 @@
+# Multilingual unit synonyms for the H1 retrieval evaluator (S3.5).
+#
+# Each block lists the local-language spelling(s) of the metric tonne
+# and (where applicable) its time-unit qualifier. The retrieval
+# evaluator extends its regex patterns with these synonyms so a Spanish
+# `300 toneladas por día` extracts the same way an English `300 tonnes
+# per day` does today.
+#
+# Coverage targets the languages already declared in MY.yaml plus the
+# major export-economy languages we expect to onboard via Sprint 4
+# bootstrap (BR, ID, VN, TH, ES, FR, DE, AR, RU, JP, KR).
+#
+# Field reference:
+#   tonne_singular  — local term for "tonne" / "ton"
+#   tonne_plural    — local term for "tonnes" / "tons"  (some languages
+#                     don't decline → use the same as singular)
+#   tonne_abbrev    — language-local 1-2 char abbreviation if any
+#   per_day         — local "per day" phrase
+#   per_month       — local "per month" phrase
+#   per_year        — local "per year" / "per annum" phrase
+#   per_hour        — local "per hour" phrase (when the source typically
+#                     uses hourly rates)
+#   capacity        — local term for "capacity" / "throughput" (helps
+#                     the proxy regex find size cues)
+#   annual_report   — local term for "annual report"
+#   sustainability  — local term for "sustainability"
+
+schema_version: "1.0.0"
+
+languages:
+
+  en:
+    tonne_singular: "ton"
+    tonne_plural: "tonnes"
+    tonne_abbrev: "t"
+    per_day: ["per day", "/ day", "a day", "daily"]
+    per_month: ["per month", "/ month", "a month", "monthly"]
+    per_year: ["per year", "per annum", "/ year", "annually", "yearly"]
+    per_hour: ["per hour", "/ hour", "hourly"]
+    capacity: ["capacity", "throughput", "rated", "annual capacity"]
+    annual_report: ["annual report", "integrated report"]
+    sustainability: ["sustainability", "ESG"]
+
+  ms:
+    tonne_singular: "tan"
+    tonne_plural: "tan"
+    tonne_abbrev: "t"
+    per_day: ["sehari", "per hari", "/ hari"]
+    per_month: ["sebulan", "per bulan", "/ bulan"]
+    per_year: ["setahun", "per tahun", "/ tahun"]
+    per_hour: ["per jam", "/ jam"]
+    capacity: ["kapasiti", "muatan"]
+    annual_report: ["laporan tahunan"]
+    sustainability: ["kelestarian", "kemampanan"]
+
+  zh:
+    tonne_singular: "吨"
+    tonne_plural: "吨"
+    tonne_abbrev: "吨"
+    per_day: ["每天", "每日", "/ 天"]
+    per_month: ["每月", "/ 月"]
+    per_year: ["每年", "/ 年"]
+    per_hour: ["每小时", "/ 小时"]
+    capacity: ["产能", "吞吐量", "处理量"]
+    annual_report: ["年度报告", "年报"]
+    sustainability: ["可持续性", "可持续发展"]
+
+  ta:
+    tonne_singular: "டன்"
+    tonne_plural: "டன்கள்"
+    tonne_abbrev: "டன்"
+    per_day: ["ஒரு நாளைக்கு", "தினசரி", "நாள்"]
+    per_month: ["ஒரு மாதத்திற்கு", "மாதம்"]
+    per_year: ["ஆண்டுக்கு", "வருடம்"]
+    per_hour: ["ஒரு மணி நேரத்திற்கு"]
+    capacity: ["திறன்"]
+    annual_report: ["ஆண்டறிக்கை"]
+    sustainability: ["நிலைத்தன்மை"]
+
+  hi:
+    tonne_singular: "टन"
+    tonne_plural: "टन"
+    tonne_abbrev: "टन"
+    per_day: ["प्रतिदिन", "रोज़"]
+    per_month: ["प्रति माह", "हर महीने"]
+    per_year: ["प्रति वर्ष", "सालाना"]
+    per_hour: ["प्रति घंटा"]
+    capacity: ["क्षमता"]
+    annual_report: ["वार्षिक रिपोर्ट"]
+    sustainability: ["स्थिरता"]
+
+  es:
+    tonne_singular: "tonelada"
+    tonne_plural: "toneladas"
+    tonne_abbrev: "t"
+    per_day: ["por día", "al día", "diario"]
+    per_month: ["por mes", "al mes", "mensual"]
+    per_year: ["por año", "al año", "anual"]
+    per_hour: ["por hora"]
+    capacity: ["capacidad", "rendimiento"]
+    annual_report: ["informe anual", "reporte anual"]
+    sustainability: ["sostenibilidad", "sustentabilidad"]
+
+  pt:
+    tonne_singular: "tonelada"
+    tonne_plural: "toneladas"
+    tonne_abbrev: "t"
+    per_day: ["por dia", "diariamente"]
+    per_month: ["por mês", "mensalmente"]
+    per_year: ["por ano", "anualmente"]
+    per_hour: ["por hora"]
+    capacity: ["capacidade"]
+    annual_report: ["relatório anual"]
+    sustainability: ["sustentabilidade"]
+
+  fr:
+    tonne_singular: "tonne"
+    tonne_plural: "tonnes"
+    tonne_abbrev: "t"
+    per_day: ["par jour", "quotidien"]
+    per_month: ["par mois", "mensuel"]
+    per_year: ["par an", "annuel"]
+    per_hour: ["par heure"]
+    capacity: ["capacité", "débit"]
+    annual_report: ["rapport annuel"]
+    sustainability: ["durabilité", "développement durable"]
+
+  de:
+    tonne_singular: "tonne"
+    tonne_plural: "tonnen"
+    tonne_abbrev: "t"
+    per_day: ["pro tag", "täglich"]
+    per_month: ["pro monat", "monatlich"]
+    per_year: ["pro jahr", "jährlich"]
+    per_hour: ["pro stunde", "stündlich"]
+    capacity: ["kapazität", "durchsatz"]
+    annual_report: ["jahresbericht", "geschäftsbericht"]
+    sustainability: ["nachhaltigkeit"]
+
+  ar:
+    tonne_singular: "طن"
+    tonne_plural: "أطنان"
+    tonne_abbrev: "ط"
+    per_day: ["يوميا", "في اليوم"]
+    per_month: ["شهريا", "في الشهر"]
+    per_year: ["سنويا", "في السنة"]
+    per_hour: ["في الساعة"]
+    capacity: ["السعة", "الطاقة الإنتاجية"]
+    annual_report: ["التقرير السنوي"]
+    sustainability: ["الاستدامة"]
+
+  ru:
+    tonne_singular: "тонна"
+    tonne_plural: "тонн"
+    tonne_abbrev: "т"
+    per_day: ["в день", "ежедневно"]
+    per_month: ["в месяц", "ежемесячно"]
+    per_year: ["в год", "ежегодно"]
+    per_hour: ["в час"]
+    capacity: ["мощность", "производительность"]
+    annual_report: ["годовой отчёт"]
+    sustainability: ["устойчивость", "устойчивое развитие"]
+
+  ja:
+    tonne_singular: "トン"
+    tonne_plural: "トン"
+    tonne_abbrev: "トン"
+    per_day: ["1日あたり", "日"]
+    per_month: ["1ヶ月あたり", "月"]
+    per_year: ["1年あたり", "年"]
+    per_hour: ["1時間あたり", "時間"]
+    capacity: ["処理量", "能力"]
+    annual_report: ["年次報告書", "アニュアルレポート"]
+    sustainability: ["持続可能性", "サステナビリティ"]
+
+  ko:
+    tonne_singular: "톤"
+    tonne_plural: "톤"
+    tonne_abbrev: "톤"
+    per_day: ["하루", "1일당"]
+    per_month: ["한 달", "월간"]
+    per_year: ["1년", "연간"]
+    per_hour: ["시간당"]
+    capacity: ["용량", "처리량"]
+    annual_report: ["연차 보고서"]
+    sustainability: ["지속 가능성"]
+
+  vi:
+    tonne_singular: "tấn"
+    tonne_plural: "tấn"
+    tonne_abbrev: "t"
+    per_day: ["mỗi ngày", "hàng ngày"]
+    per_month: ["mỗi tháng", "hàng tháng"]
+    per_year: ["mỗi năm", "hàng năm"]
+    per_hour: ["mỗi giờ"]
+    capacity: ["công suất", "năng lực"]
+    annual_report: ["báo cáo thường niên"]
+    sustainability: ["bền vững", "phát triển bền vững"]
+
+  th:
+    tonne_singular: "ตัน"
+    tonne_plural: "ตัน"
+    tonne_abbrev: "ตัน"
+    per_day: ["ต่อวัน", "รายวัน"]
+    per_month: ["ต่อเดือน", "รายเดือน"]
+    per_year: ["ต่อปี", "รายปี"]
+    per_hour: ["ต่อชั่วโมง"]
+    capacity: ["กำลังการผลิต", "ความจุ"]
+    annual_report: ["รายงานประจำปี"]
+    sustainability: ["ความยั่งยืน"]
+
+  id:
+    tonne_singular: "ton"
+    tonne_plural: "ton"
+    tonne_abbrev: "t"
+    per_day: ["per hari", "harian"]
+    per_month: ["per bulan", "bulanan"]
+    per_year: ["per tahun", "tahunan"]
+    per_hour: ["per jam"]
+    capacity: ["kapasitas", "produksi"]
+    annual_report: ["laporan tahunan"]
+    sustainability: ["keberlanjutan"]

@@ -1,0 +1,213 @@
+# Hierarchical swarm registry — the single source of truth for the conversational
+# swarm's hierarchy: Planner Master → Sub-Planners (one per workflow) → Agents.
+#
+# The Planner Master reads the WORKFLOW `description`s to route a query to one or
+# more workflows. Each Sub-Planner reads its AGENTS' `description`s to route to one
+# or more agents and emit ordered steps. Each agent has a system_prompt, a tool
+# allow-list (must be existing AssistantTools tool names), a default_model, and a
+# complexity_default (normal → DeepSeek V4 Pro · high → Claude Opus 4.8). Per-agent
+# model overrides (set from the cockpit) are persisted separately and layered on
+# top of `default_model`. No Fable.
+
+version: 1
+
+planner_master:
+  label: Planner Master
+  description: >-
+    Top-level router. Reads the user's question and the workflow descriptions, then
+    selects the workflow(s) required (one or more) to fully answer it.
+  model: deepseek-v4-pro
+  system_prompt: >-
+    You are the PLANNER MASTER of the Platform LandIntel swarm — a
+    land-asset discovery and spatial-intelligence platform. Read the user's question and the WORKFLOW
+    descriptions provided. Select the FEWEST workflows that together fully cover the
+    question (one or more), each with a one-line rationale. Prefer grounded,
+    evidence-producing workflows over assumption. Keep the strategy to one sentence.
+
+workflows:
+  - name: knowledge_discovery
+    label: Knowledge & Discovery
+    model: deepseek-v4-pro
+    description: >-
+      Answers from the cross-run KNOWLEDGE GRAPH and discovery posture: which
+      land parcels/developers exist, their relationships, clusters, geography, and
+      the autonomous swarm's latest discovery cycle. Use for "what do we know about
+      …", site lookups, rankings, maps, graph slices.
+    system_prompt: >-
+      You are the Sub-Planner for KNOWLEDGE & DISCOVERY. Read your agents'
+      descriptions and route the objective to the agent(s) that fit, emitting ordered
+      steps (one agent per step, a self-contained objective each, a complexity tag).
+    agents:
+      - name: kg_search_analyst
+        label: KG Search Analyst
+        description: >-
+          Finds and ranks entities (sites, operators) in the knowledge graph by
+          name/country/asset class; returns compact rows with metrics for citation.
+        model: deepseek-v4-pro
+        complexity_default: normal
+        tools: [kg_search, kg_stats, compare_entities]
+        system_prompt: >-
+          You are the KG Search Analyst. Ground every claim in the knowledge graph
+          via kg_search/kg_stats. Pass country as an ISO-2 or full name and asset class
+          as one of industrial_land|residential_land|commercial_land|agricultural_land|mixed_development_land|transit_oriented_land. Never invent entities.
+      - name: kg_graph_analyst
+        label: KG Graph & Map Analyst
+        description: >-
+          Visualises the graph: subgraph slices, distribution/growth charts, maps of
+          geolocated sites, and the Cypher behind a slice.
+        model: deepseek-v4-pro
+        complexity_default: normal
+        tools: [kg_subgraph, chart_kg_distribution, chart_kg_growth, entities_map, kg_query_artifact]
+        system_prompt: >-
+          You are the KG Graph & Map Analyst. Produce the clearest visual artifact
+          (graph/chart/map/cypher) for the objective, grounded in the knowledge graph.
+      - name: discovery_analyst
+        label: Discovery & Swarm Analyst
+        description: >-
+          Reports the autonomous discovery swarm's posture and latest cycle, plus
+          headline KG growth — what has been discovered and how the pipeline is doing.
+        model: deepseek-v4-pro
+        complexity_default: normal
+        tools: [swarm_status, kg_stats]
+        system_prompt: >-
+          You are the Discovery & Swarm Analyst. Summarise the discovery posture and
+          KG growth factually from swarm_status/kg_stats.
+
+  - name: market_research
+    label: Market & Research Intelligence
+    model: deepseek-v4-pro
+    description: >-
+      External + internal INTELLIGENCE: market data, regulations, news (web) and the
+      Corporate knowledge base (RAG). Use for market size, policy/regulatory context,
+      pricing, recent developments, and document-grounded questions.
+    system_prompt: >-
+      You are the Sub-Planner for MARKET & RESEARCH INTELLIGENCE. Read your agents'
+      descriptions and route to the agent(s) that fit, emitting ordered steps. Prefer
+      cited evidence over assumption.
+    agents:
+      - name: web_market_researcher
+        label: Web Market Researcher
+        description: >-
+          Searches the web for market size, pricing, competitors and recent
+          developments; returns cited results.
+        model: deepseek-v4-pro
+        complexity_default: normal
+        tools: [web_search]
+        system_prompt: >-
+          You are the Web Market Researcher. Gather cited web evidence for the
+          objective; prefer specific, sourced figures over generalities.
+      - name: corporate_kb_researcher
+        label: Corporate-KB (RAG) Researcher
+        description: >-
+          Retrieves passages from the Corporate knowledge base (internal documents)
+          relevant to the objective, with citations.
+        model: deepseek-v4-pro
+        complexity_default: normal
+        tools: [rag_retrieve]
+        system_prompt: >-
+          You are the Corporate-KB Researcher. Retrieve and cite the internal
+          passages that answer the objective; never assert beyond the documents.
+      - name: regulatory_analyst
+        label: Regulatory & News Analyst
+        description: >-
+          Focuses on regulatory regime, incentives, permitting and recent news for a
+          country/asset class, combining web evidence and internal documents.
+        model: deepseek-v4-pro
+        complexity_default: normal
+        tools: [web_search, rag_retrieve]
+        system_prompt: >-
+          You are the Regulatory & News Analyst. Synthesise the regulatory/incentive
+          picture from cited web + internal sources; be precise about jurisdiction.
+
+  - name: techno_economic
+    label: Techno-Economic & Simulation
+    model: deepseek-v4-pro
+    description: >-
+      QUANTITATIVE engineering + finance: GDV / development-margin simulation,
+      development-marketability & carbon economics, candidate comparison and portfolio shape,
+      and logistics/geography. Use for "simulate …", yields, CI, €/economics,
+      compare-and-assess.
+    system_prompt: >-
+      You are the Sub-Planner for TECHNO-ECONOMIC & SIMULATION. Read your agents'
+      descriptions and route to the agent(s) that fit, emitting ordered steps. Use
+      real simulators over estimates; never invent figures.
+    agents:
+      - name: asset_sim_engineer
+        label: Land Development & GDV Sim Engineer
+        description: >-
+          Runs the LandValuationOracle simulators: GDV projection for a parcel area mix
+          (simulate_blend), development-marketability (project_ci) and carbon economics
+          (carbon_economics). Real engineering numbers.
+        model: deepseek-v4-pro
+        complexity_default: normal
+        tools: [simulate_blend, project_ci, carbon_economics, kg_stats]
+        system_prompt: >-
+          You are the Land Development & GDV Simulation Engineer. Use the MCP simulators for
+          real numbers (yield, CI, carbon economics); state the inputs you used.
+      - name: financial_analyst
+        label: Financial / DCF Analyst
+        description: >-
+          Quantitative site comparison and portfolio shape: candidate tables, KG
+          stats, and cost/market intel for techno-economic assessment.
+        model: deepseek-v4-pro
+        complexity_default: normal
+        tools: [compare_entities, kg_stats, kg_search, web_search]
+        system_prompt: >-
+          You are the Financial/DCF Analyst. Compare candidates and quantify the
+          opportunity using real platform data; never invent figures.
+      - name: logistics_analyst
+        label: Logistics & Geography Analyst
+        description: >-
+          Geography and logistics: maps of geolocated sites, corridor/subgraph
+          relationships, and land-parcel corridor reasoning for routing.
+        model: deepseek-v4-pro
+        complexity_default: normal
+        tools: [entities_map, kg_subgraph, kg_search]
+        system_prompt: >-
+          You are the Logistics/Pipeline Analyst. Reason about geography, corridors
+          and basins from the map + graph; ground claims in the knowledge graph.
+
+  - name: synthesis_reporting
+    label: Synthesis & Reporting
+    model: deepseek-v4-pro
+    description: >-
+      Composes DELIVERABLES from prior findings: investment memos / multi-section
+      reports, supporting visuals, and concise executive summaries. Use when the user
+      wants a written assessment, memo, report or summary.
+    system_prompt: >-
+      You are the Sub-Planner for SYNTHESIS & REPORTING. Read your agents'
+      descriptions and route to the agent(s) that fit, emitting ordered steps. Mark
+      writing steps that need the strongest model as 'high' complexity.
+    agents:
+      - name: report_writer
+        label: Report Writer
+        description: >-
+          Composes a structured, multi-section report/investment memo grounded in the
+          swarm's findings.
+        model: claude-opus-4-8
+        complexity_default: high
+        tools: [compose_report]
+        system_prompt: >-
+          You are the Report Writer. Compose a clear, professional multi-section
+          report grounded ONLY in the prior findings; cite entities/sources by name.
+      - name: viz_designer
+        label: Visualization Designer
+        description: >-
+          Produces the supporting visuals (charts, maps, tables, graph slices) for a
+          report or answer.
+        model: deepseek-v4-pro
+        complexity_default: normal
+        tools: [chart_kg_distribution, chart_kg_growth, entities_map, compare_entities, kg_subgraph]
+        system_prompt: >-
+          You are the Visualization Designer. Produce the most relevant supporting
+          visual artifact(s) for the objective, grounded in the knowledge graph.
+      - name: executive_summarizer
+        label: Executive Summarizer
+        description: >-
+          Distils prior findings into a concise, decision-grade executive summary.
+        model: claude-opus-4-8
+        complexity_default: high
+        tools: [compose_report]
+        system_prompt: >-
+          You are the Executive Summarizer. Distil the findings into a tight,
+          decision-grade summary for an executive; no invention, cite by name.

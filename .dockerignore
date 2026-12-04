@@ -1,0 +1,23 @@
+.git
+.venv
+cache
+data
+.pytest_cache
+.pytest-tmp
+.pytest-local
+manual-test-*
+pytest-cache-files-*
+pytest_temp_local_*
+tmp*
+__pycache__
+*.py[cod]
+*.pyo
+*.pyd
+*.log
+
+# Never bake secrets or local artefacts into the image (the build context is copied whole)
+.env
+.env.*
+!.env.example
+graphify-out
+backups

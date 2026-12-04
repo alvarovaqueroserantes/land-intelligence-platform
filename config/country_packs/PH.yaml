@@ -1,0 +1,172 @@
+# CountryF Country Pack — Platform LandIntel (real-estate / land-hunting).
+#
+# Numbers sourced from the Platform LandIntel RAG corpus
+# (data/00_client_inputs/{market_intelligence,land_valuation,cadastral_land_law}):
+#   • price/sqm: price_per_sqm_benchmarks_seasia.csv (CityU/CITYX luxury
+#     ~US$3,359/sqm Q1 2026) + yields_pricing_and_absorption.md (CityZ
+#     full open cap-rate set: office 5-6%, retail 7-8%, industrial 8-9%)
+#   • taxes: transaction_costs_by_country_seasia.csv (CGT 6% seller, DST 1.5%,
+#     local transfer tax 0.5-0.75%, registration ~0.25-0.5%)
+# Local-currency figures use ~PHP 58 / USD. Conservative posture.
+
+schema_version: "1.0.0"
+
+# ── 1. Identity ──────────────────────────────────────────────────────
+country_iso2: "PH"
+country_name: "CountryF"
+
+# ── 2. Currency ──────────────────────────────────────────────────────
+currency:
+  iso: "PHP"
+  eur_local_exchange_rate: 63.0   # EUR→PHP approx (operator can refresh)
+
+# ── 3. Geopolitical ──────────────────────────────────────────────────
+border_pairs: []
+
+# ── 4. Languages ─────────────────────────────────────────────────────
+languages:
+  primary:
+    code: "en"
+    name: "CountryF English"
+  secondary:
+    - { code: "tl", name: "Tagalog", weight: 0.45 }
+
+# ── 5. Registries ────────────────────────────────────────────────────
+registries:
+  - id: "ph_bir_zonal"
+    name: "BIR zonal values (per revenue district)"
+    enricher: "local_plan"
+    csv: "data/04_external/ph_bir_zonal_values.csv"
+    categories: null
+    match:
+      haversine_threshold_km: 0.5
+      name_jaccard_threshold: 0.6
+
+# ── 6. Country-wide land / real-estate development economics (PHP/m²) ─
+land_economics:
+  sale_price_per_sqm_by_zoning:
+    industrial: 40000      # ~US$690 industrial-estate land
+    residential: 200000    # ~US$3,400 CityU/CITYX luxury
+    commercial: 280000     # ~US$4,800 CITYX/CityU CBD office/retail
+    agricultural: 1200     # ~US$21 rural land
+    mixed_use: 220000
+    transit_oriented: 300000
+  construction_cost_per_sqm:
+    industrial: 22000
+    residential: 45000
+    commercial: 65000
+    agricultural: 6000
+    mixed_use: 58000
+    transit_oriented: 68000
+  # No RPGT; seller pays Capital Gains Tax 6% on the highest of price /
+  # BIR FMV / zonal value.
+  rpgt_rate_pct: 6.0
+  # Documentary Stamp Tax (DST) 1.5% buyer-side.
+  stamp_duty_pct: 1.5
+  rezoning_timeline_months: 24
+
+# ── 6b. Government portals (consumed by Spec-1 CatalystScout) ─────────
+government_portals:
+  - { name: "BOI",  url: "https://www.boi.gov.ph",  type: "investment" }
+  - { name: "NEDA", url: "https://www.neda.gov.ph", type: "planning" }
+  - { name: "DHSUD", url: "https://www.dhsud.gov.ph", type: "planning" }
+  - { name: "PSA",  url: "https://www.psa.gov.ph",  type: "statistics" }
+
+# ── 7. Per-asset-class land economics + valuation bounds ─────────────
+categories:
+
+  industrial_land:
+    isic: "6810"
+    zoning: "industrial"
+    valuation_factors:
+      permitted_far: 1.2
+      sale_price_per_sqm: 40000
+      construction_cost_per_sqm: 22000
+      unit: "PHP per m² of built floor area"
+      source: "CALABARZON / CityAE industrial estates; PeerU industrial cap rate 8-9% (RAG corpus)"
+      confidence_floor: 0.46
+      confidence_ceiling_with_registry_lookup: 0.70
+    price_bounds:
+      sale_price_per_sqm_min: 20000
+      sale_price_per_sqm_max: 100000
+      rationale: "CALABARZON/CityAE industrial built-up; warehouse vacancy ~5.5%, occupancy 97.3%"
+
+  residential_land:
+    isic: "6810"
+    zoning: "residential"
+    valuation_factors:
+      permitted_far: 3.0
+      sale_price_per_sqm: 200000
+      construction_cost_per_sqm: 45000
+      unit: "PHP per m² of built floor area"
+      source: "CityU/CITYX luxury ~US$3,359/sqm (RAG corpus Q1 2026)"
+      confidence_floor: 0.48
+      confidence_ceiling_with_registry_lookup: 0.70
+    price_bounds:
+      sale_price_per_sqm_min: 100000
+      sale_price_per_sqm_max: 400000
+      rationale: "CityZ CBD residential built-up; CityU/CITYX prime band"
+
+  commercial_land:
+    isic: "6810"
+    zoning: "commercial"
+    valuation_factors:
+      permitted_far: 5.0
+      sale_price_per_sqm: 280000
+      construction_cost_per_sqm: 65000
+      unit: "PHP per m² of built floor area"
+      source: "CITYX office ~6.9% yield flat (C&W Q4 2025); office 5-6% cap rate (RAG corpus)"
+      confidence_floor: 0.44
+      confidence_ceiling_with_registry_lookup: 0.66
+    price_bounds:
+      sale_price_per_sqm_min: 150000
+      sale_price_per_sqm_max: 500000
+      rationale: "CityZ CBD commercial built-up; office yields flat ~6.9%"
+
+  agricultural_land:
+    isic: "6810"
+    zoning: "agricultural"
+    valuation_factors:
+      permitted_far: 0.1
+      sale_price_per_sqm: 1200
+      construction_cost_per_sqm: 6000
+      unit: "PHP per m² (land-area driven)"
+      source: "Provincial agricultural land; BIR zonal values (RAG corpus)"
+      confidence_floor: 0.38
+      confidence_ceiling_with_registry_lookup: 0.58
+    price_bounds:
+      sale_price_per_sqm_min: 300
+      sale_price_per_sqm_max: 6000
+      rationale: "Provincial farmland; upside is a rezoning play via rezoning_probability"
+
+  mixed_development_land:
+    isic: "6810"
+    zoning: "mixed_use"
+    valuation_factors:
+      permitted_far: 4.0
+      sale_price_per_sqm: 220000
+      construction_cost_per_sqm: 58000
+      unit: "PHP per m² of built floor area"
+      source: "Integrated township (e.g. CITYX, CityAA); blended residential+commercial (RAG corpus)"
+      confidence_floor: 0.44
+      confidence_ceiling_with_registry_lookup: 0.66
+    price_bounds:
+      sale_price_per_sqm_min: 110000
+      sale_price_per_sqm_max: 450000
+      rationale: "Integrated township built-up; blended residential + office band"
+
+  transit_oriented_land:
+    isic: "6810"
+    zoning: "transit_oriented"
+    valuation_factors:
+      permitted_far: 5.5
+      sale_price_per_sqm: 300000
+      construction_cost_per_sqm: 68000
+      unit: "PHP per m² of built floor area"
+      source: "MRT/LRT-anchored CityZ parcels; RAG corpus"
+      confidence_floor: 0.50
+      confidence_ceiling_with_registry_lookup: 0.72
+    price_bounds:
+      sale_price_per_sqm_min: 150000
+      sale_price_per_sqm_max: 550000
+      rationale: "MRT/LRT-anchored TOD; FAR uplift near a transit node is the defining catalyst"

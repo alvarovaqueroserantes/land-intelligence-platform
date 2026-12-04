@@ -1,0 +1,100 @@
+# Forced-Inference Manifest — Region A (HARD ZERO agricultural + mixed-development land)
+#
+# This is a clone of `region_a.yaml` with one substantive change:
+# **per-asset-class quotas force agricultural_land=0 and
+# mixed_development_land=0**, leaving the four core buildable classes to
+# carry the load. The point of the run is to PROVE that the platform
+# discovers + qualifies land beyond the constrained classes, end-to-end,
+# with the same H1 → H2 → H3 ladder we ship today.
+#
+# Locked-in PO decision (2026-05-26): HARD ZERO, not a soft cap. The
+# `anchor_poi_id_bypass` is intentionally NOT set in this manifest — if
+# the anchor itself sits on agricultural land, the operator should
+# rotate the anchor to a buildable-class site OR confirm that the anchor
+# exception is the only constrained-class row in the approved registry.
+#
+# Schema: config/schemas/deployment_manifest.schema.json
+# Wrapper: scripts/run_forced_inference_region_a.sh
+# Report:  reports/deliverable/FORCED_INFERENCE_REPORT.md
+schema_version: "1.0.0"
+region_id: region_a_forced_inference
+country: MY
+anchor_radius_km: 100
+
+# Same anchor POIs as region_a.yaml — operator picks one at runtime via
+# --anchor-poi-id, or the orchestrator selects priority-1 by default.
+# For the forced-inference run we keep Example Operator Example Site Mas as priority-1 so
+# the comparison vs the existing 20260525T174352Z run is apples-to-apples.
+anchor_pois:
+  - id: "synthetic:inventory:example"
+    lat: 10.02976
+    lon: 20.85758
+    label: "Example Site A"
+    city: "Example Operator Example Site"
+    priority: 1
+  - id: null
+    lat: 10.03206
+    lon: 19.91224
+    label: "Example Site C"
+    city: "Example Town Plant"
+    priority: 2
+  - id: null
+    lat: 2.491
+    lon: 20.11371
+    label: "Example Site B"
+    city: "Example Operator Example Town"
+    priority: 3
+  - id: null
+    lat: 9.92751
+    lon: 20.46037
+    label: "Example Site D"
+    city: "Example Industrial Park Industrial Park"
+    priority: 4
+
+# Polyglot search profile — unchanged from region_a.yaml (same languages
+# the discovery agent uses for keyword expansion).
+languages:
+  - {lang: en, share: 0.40}
+  - {lang: ms, share: 0.25}
+  - {lang: zh, share: 0.25}
+  - {lang: ta, share: 0.05}
+  - {lang: hi, share: 0.05}
+
+# Discovery quotas — the HARD ZERO change vs region_a.yaml.
+# agricultural_land + mixed_development_land are capped at 0,
+# redistributing their slots to the 4 core buildable classes. The wider
+# `tier_schedule_km` pulls in more candidates per radius sweep so the
+# core classes have more raw material to qualify. `quota_strategy:
+# strict` ensures the cap=0 rows aren't refilled by fill_down.
+discovery:
+  categories_enabled:
+    - industrial_land
+    - residential_land
+    - commercial_land
+    - agricultural_land       # discovery enabled but quota=0 → all rejected by approval gate
+    - mixed_development_land   # same
+    - transit_oriented_land
+  per_category_quotas:
+    agricultural_land: 0       # HARD ZERO — proves the core classes carry the load
+    mixed_development_land: 0  # HARD ZERO
+    industrial_land: 80        # +20 vs region_a.yaml — absorb redistributed slots
+    residential_land: 70       # +30
+    commercial_land: 50        # +20
+    transit_oriented_land: 40  # +20
+  global_safety_ceiling: 240
+  quota_strategy: strict  # NOT fill_down — agricultural_land=0 stays 0, no auto-refill
+  tier_schedule_km: [25, 50, 75, 100]
+  verify_top_n: 40   # +20 vs region_a.yaml — give core-class candidates more verifier budget
+
+# Financing — same overlay as the baseline run.
+financing:
+  financing_terms_ref: MY_region_a
+  supplier_tiers_ref: default
+  business_case_assumptions_overlay: {}
+
+objective_mode: balanced
+
+display:
+  region_label: "Region A — Forced Inference (HARD ZERO agricultural + mixed-development land)"
+  currency: EUR
+  language: en

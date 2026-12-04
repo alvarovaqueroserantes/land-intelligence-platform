@@ -1,0 +1,63 @@
+# Cadastre registry — authoritative land-registry source per country.
+#
+# GENERAL & DATA-DRIVEN: this file is empty by design. Nothing is hardcoded. To
+# enable authoritative cadastre for a country, add an entry keyed by its ISO-2
+# code (or add an inline `cadastre:` block to that country's pack, which wins).
+# A country with no entry simply gets no cadastre enrichment — discovery still
+# runs. The framework works for ANY country that speaks one of the three
+# supported protocols; the adapters are generic and carry no country logic.
+#
+# Entry schema (all keys optional except protocol + endpoint):
+#   protocol      one of: inspire_wfs | ogc_api_features | national_rest
+#   endpoint      base URL of the service
+#   layer         WFS typeNames / OGC collection id
+#   srs           coordinate reference system (default EPSG:4326)
+#   authority     display name of the registry (stored as source_authority)
+#   field_map     normalized field  ->  source field / GML tag / JSON path:
+#                   cadastral_reference, area_sqm, land_use, tenure,
+#                   legal_status, owner_name, encumbrances
+#   capabilities  which attributes the source exposes (booleans); owner_name /
+#                   encumbrances are suppressed unless `ownership: true`
+#   params        protocol-specific knobs:
+#                   inspire_wfs      version, bbox_order (lat_lon|lon_lat),
+#                                    coord_order, bbox_half_deg, count
+#                   ogc_api_features limit, + extra query params
+#                   national_rest    query_template (with {lon}/{lat}/{srid}),
+#                                    response_format (json|delimited), srid,
+#                                    coord_order
+#
+# --- COPY-PASTE TEMPLATES (uncomment + fill in for a real country) -----------
+#
+# <ISO2>:
+#   protocol: inspire_wfs
+#   endpoint: "https://<host>/<wfs-path>"
+#   layer: "<TypeName>"
+#   srs: "EPSG:4326"
+#   authority: "<Registry name>"
+#   field_map:
+#     cadastral_reference: "<gml-tag>"
+#     area_sqm: "<gml-tag>"
+#   capabilities: { geometry: true, area: true, land_use: false, ownership: false }
+#   params: { version: "2.0.0", bbox_order: "lat_lon", coord_order: "lat_lon" }
+#
+# <ISO2>:
+#   protocol: ogc_api_features
+#   endpoint: "https://<host>/<ogc-path>"
+#   layer: "<collection>"
+#   authority: "<Registry name>"
+#   field_map:
+#     cadastral_reference: "<property>"
+#     area_sqm: "<property>"
+#   capabilities: { geometry: true, area: true, ownership: false }
+#   params: { limit: 10 }
+#
+# <ISO2>:
+#   protocol: national_rest
+#   endpoint: "https://<host>/"
+#   authority: "<Registry name>"
+#   capabilities: { geometry: true, ownership: false }
+#   params:
+#     query_template: "?xy={lon},{lat},{srid}&result=id,geom_wkt"
+#     response_format: "delimited"   # status line "0" + pipe-delimited id|WKT
+#     srid: "4326"
+#     coord_order: "lon_lat"

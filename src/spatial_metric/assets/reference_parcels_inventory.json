@@ -1,0 +1,15 @@
+{
+  "schema_version": "land-inventory.v1.empty",
+  "generated_at": "2026-06-24T00:00:00Z",
+  "coverage_region": {},
+  "metadata": {
+    "note": "Empty inventory. Platform LandIntel ships with NO packaged land inventory. The Knowledge Graph is populated exclusively by live LandIntel discovery runs (Stage 1 Macro-Scout -> Stage 5 Entity Resolution). Drop a land-parcel inventory here later to pre-warm the KG; until the first run the cockpit is intentionally empty."
+  },
+  "summary": {
+    "total_entities": 0
+  },
+  "primary_sources": [],
+  "secondary_sources": [],
+  "tertiary_sources": [],
+  "other_sources": []
+}

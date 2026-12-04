@@ -1,0 +1,706 @@
+# Feature flag defaults — canonical recommended defaults for LandIntel.
+#
+# (Formerly feature_flags_frozen.yaml; the 2026-06-15 "freeze gate" concept has
+# been RETIRED — D-059. There is no freeze date and no `ci_check_frozen_flags.py`
+# gate. The security-critical defaults below are now enforced as typed defaults
+# in src/config/typed_settings.py; this file documents the full set. Operators
+# override via each row's `gate` env var.)
+#
+# Each row carries:
+#   default  — the recommended value.
+#   purpose  — one-liner explaining the rationale.
+#   gate     — env variable the operator can override at run time.
+#
+# Two categories:
+#   strict_defaults    — flags hardened to fail CLOSED on silent-failure modes.
+#   experimental_held  — exploratory flags pinned at their current value.
+
+strict_defaults:
+  - gate: REOS_REQUIRE_APPROVED_REGISTRY
+    default: "1"
+    purpose: >
+      Pipeline must read the LandIntel-approved registry; the inline
+      legacy fallback only runs when explicitly unset.
+
+  - gate: REOS_CONSTITUTIONAL_STRICT
+    default: "1"
+    purpose: >
+      ConstitutionalCritic hard-rejects WARNING_NO_EVIDENCE candidates
+      instead of silently downgrading confidence. Catches uncited
+      Tier-1 claims at the gate.
+
+  - gate: REOS_CIRCUIT_BREAKER_PROVIDER_CHECK
+    default: "1"
+    purpose: >
+      Pre-ALNS breaker reads the per-provider rolling failure rate.
+      Aborts the run if any of Brave / BrightData / Overpass /
+      Sentinel exceeds 50% failure over the rolling window.
+
+  - gate: REOS_CIRCUIT_BREAKER_MAX_PROVIDER_FAILURE_RATE
+    default: "0.5"
+    purpose: >
+      Threshold for the per-provider breaker check. Operator may
+      relax to 0.7 during the audit if a single provider is
+      temporarily flaky and we know it.
+
+  - gate: REOS_LANDINTEL_FAIL_OPEN
+    default: "false"
+    purpose: >
+      When LandIntel qualification crashes the pipeline must abort,
+      not fall through to an empty registry.
+
+  # ── Cost optimization (no functionality loss; see docs/operations/api-strategy.md §6) ──
+  - gate: REOS_LANDINTEL_TIER_SCHEDULE_KM
+    default: ""
+    purpose: >
+      Lever 2 — comma-separated sweep radii (km). Empty = the documented
+      25,50,75 default. Swarm profiles set "25,50" to drop the two largest
+      tiers (~⅓ fewer Google Places calls).
+  - gate: REOS_LANDINTEL_WEB_EVIDENCE_TOP_N
+    default: "0"
+    purpose: >
+      Lever 4 — fetch paid Brave web evidence only for the Top-N priority
+      candidates; the lower-ranked tail qualifies on the regional baseline
+      (the same graceful path a Brave timeout already produces). 0 = fetch all.
+  - gate: REOS_LANDINTEL_WEB_EVIDENCE_CACHE
+    default: "1"
+    purpose: >
+      Lever 4 — short-TTL in-process query cache that dedupes identical Brave
+      queries within a run. Bypassed in testing mode.
+  - gate: REOS_LANDINTEL_MARKET_INTEL_CACHE
+    default: "1"
+    purpose: >
+      Lever 1 — cross-process disk cache of a region's market-intel profile,
+      keyed by (locality, country), so the per-asset-class pipeline subprocesses
+      the swarm spawns for one region share a single Sonnet extraction
+      (up to 6× fewer market-intel passes). TTL via
+      REOS_LANDINTEL_MARKET_INTEL_CACHE_TTL_SECONDS (default 86400).
+  - gate: REOS_LANDINTEL_REASONING_MODEL
+    default: ""
+    purpose: >
+      Lever 5 — override the market-intel reasoning model (default keeps the
+      Sonnet-class reasoning model). Set a Haiku id to push savings further.
+  - gate: REOS_LANDINTEL_LLM_PROVIDER
+    default: "claude"
+    purpose: >
+      Lever 6 — discovery LLM family: claude (default) | deepseek. Routes the
+      LandIntel discovery tiers (triage/qualify/graphrag/polyglot/specialist/
+      scout/reasoning); a missing DEEPSEEK_API_KEY degrades gracefully back to
+      Claude. Google Places / Brave are unaffected. The cockpit launcher sets
+      this per run.
+  - gate: REOS_ANTHROPIC_PROMPT_CACHE_BETA
+    default: "1"
+    purpose: >
+      Lever 3 — enable Anthropic ephemeral prompt caching (cache_read>0).
+      ON globally. Reduces repeat-call Claude costs by 70-85% on system
+      prompts ≥ 4096 tokens (the Sonnet/Opus cache floor). Swarm qualification
+      passes that reuse the same country-pack system prompt benefit most.
+
+experimental_held:
+  - gate: REOS_H2_KG_SEED_ON_LOAD
+    default: "1"
+    purpose: >
+      Roadmap H2.B — qualify-time KG seed lookup. Live, stays on.
+
+  - gate: REOS_H2_KG_PERSIST
+    default: "1"
+    purpose: >
+      Persist every approved candidate to entity_capacity_kg.
+      Cross-run memory growth depends on this.
+
+  - gate: REOS_USE_UNIVERSAL_IDS
+    default: "1"
+    purpose: >
+      S2 universal-entity resolver cascade (Wikidata → OC → GLEIF →
+      ROR). Required for the P4 cross-country contextual inheritance.
+
+  - gate: REOS_S4_ACTIVE_LEARNING_QUEUE
+    default: "1"
+    purpose: >
+      S4 active-learning queue intake. Disagreement / weak-support
+      candidates land in the SQLite queue for operator review.
+
+  - gate: REOS_USE_NLLB
+    default: "0"
+    purpose: >
+      S3 multilingual stack opt-in. Off for the audit — Malay /
+      English / Mandarin cover the Example Site demo without paying the
+      NLLB model load cost.
+
+  - gate: REOS_GNN_TEMPORAL
+    default: "0"
+    purpose: >
+      Roadmap 2.3 spatiotemporal GNN. Off for the audit; demoed
+      separately if the operator asks for the temporal slide.
+
+  - gate: REOS_GNN_HETERO
+    default: "0"
+    purpose: >
+      Roadmap 2.2 heterogeneous GNN backbone. Off for the audit;
+      same rationale as REOS_GNN_TEMPORAL.
+
+  - gate: REOS_FACILITY_VERIFIER_VISUAL
+    default: "0"
+    purpose: >
+      Step-9 Sentinel-2 + Claude-Vision facility verifier. Off for
+      the audit — current land-registry CSV match rate is sufficient.
+
+  - gate: REOS_KG_STORE
+    default: "json"
+    purpose: >
+      Cross-run KG backend: `json` (JSON-on-disk, laptop demo default),
+      `postgres` (managed Postgres via REOS_POSTGRES_DSN), or `neo4j`
+      (native graph DB — the recommended backbone for the autonomous
+      swarm, set NEO4J_URI/USERNAME/PASSWORD; AuraDB managed cloud).
+      Every backend falls back to JSON when its credentials are absent.
+
+  - gate: REOS_KG_CROSS_RUN_WRITEBACK
+    default: "0"
+    purpose: >
+      After the Approval Gate, promote a run's approved discovery candidates into
+      the cross-run KG (REOS_KG_STORE) as entities, so discoveries ACCUMULATE
+      across runs — the autonomous swarm's purpose. Deterministic UUID5 MERGEs
+      re-discovered facilities onto existing nodes (no duplicates). Off by default
+      (manual / Deliverable-4 runs unchanged); the swarm profiles turn it on.
+      Fire-and-forget — a KG outage degrades to a warning, never breaks a run.
+
+  - gate: REOS_KG_REVERSE_GEOCODE
+    default: "0"
+    purpose: >
+      During the cross-run write-back, when a candidate has coordinates but no
+      real locality ("Unknown"), reverse-geocode the lat/lon (Google Geocoding,
+      disk-cached) to fill locality / region / formatted_address / place_id so the
+      /swarm cards + Report show real places. Off by default; the swarm profiles
+      enable it. Pairs with REOS_KG_CROSS_RUN_WRITEBACK. One-time repair of the
+      existing graph: scripts/backfill_kg_enrichment.py.
+
+  - gate: REOS_VECTOR_STORE
+    default: "faiss"
+    purpose: >
+      Vector store backend. FAISS for the laptop demo; pgvector
+      remains opt-in for multi-tenant production deployments.
+
+  # ── Platform LandIntel Asset-Class Swarm (experimental; OFF / shadow by default) ──
+  # A conductor + per-asset-class desks that run a 24/7 self-supervised
+  # discovery loop. Phase 1 is single-cycle and shadow-only: it plans and
+  # reads KG priors but spends nothing and submits no jobs. See
+  # docs/technical/autonomous-land-swarm.md.
+  - gate: REOS_SWARM_ENABLED
+    default: "0"
+    purpose: >
+      Master switch for the Platform LandIntel Asset-Class Swarm. OFF by default —
+      when off, the conductor reports `skipped_disabled` for every cell.
+  - gate: REOS_SWARM_MODE
+    default: "shadow"
+    purpose: >
+      `shadow` (plan only, zero spend, no jobs) or `live` (enqueue
+      discovery jobs, consume budget). Defaults to shadow; live is still
+      gated by the per-day BudgetGovernor.
+  - gate: REOS_SWARM_ASSET_CLASSES
+    default: "industrial_land"
+    purpose: >
+      CSV of land asset classes the swarm owns (one desk each). Must match
+      registered specialist asset classes (industrial_land / residential_land /
+      commercial_land / agricultural_land / mixed_development_land /
+      transit_oriented_land); unknown values are dropped with a warning.
+  - gate: REOS_SWARM_DAILY_BUDGET_UNITS
+    default: "0"
+    purpose: >
+      Hard per-UTC-day spend ceiling in CostAwareRouter units
+      (google_places=2, brightdata=3-5, brave=1, free=0). 0 means no paid
+      spend is ever authorised (the shadow default).
+  - gate: REOS_SWARM_DAILY_USD_CEILING
+    default: "0"
+    purpose: >
+      M2 — daily real-money ($) kill-switch. The BudgetGovernor tracks
+      cumulative LLM (DeepSeek/Claude) + provider $ for the UTC day and
+      `kill_switch_tripped()` returns true once spend crosses this cap,
+      pausing the swarm. 0 = inert (uncapped — pair with a time stop).
+  - gate: REOS_SWARM_MAX_RUNTIME_HOURS
+    default: "0"
+    purpose: >
+      Wall-clock "stop by time" for the daemon — it stops cleanly at a cycle
+      boundary after N hours (state persisted, reports complete). 0 = run until
+      stopped. The full-power profile (se_asia_full) uses 12 with no $ cap.
+  - gate: REOS_SWARM_REGION_SOURCE
+    default: "fixed"
+    purpose: >
+      Flow-1 territory source. "global" (A1) walks the planet's H3 land
+      regions continent-by-continent, never repeating, instead of the single
+      default anchor. Pairs with REOS_SWARM_REGION_{RESOLUTION,RADIUS_KM,BATCH}
+      + REOS_SWARM_CONTINENT_ORDER.
+  - gate: REOS_SWARM_LAND_FILTER
+    default: "bbox"
+    purpose: >
+      A4 — land/country precision for global region sampling. "bbox" = offline
+      coarse continent boxes (free). "google" = Google reverse-geocode (precise
+      land-only + per-region country ISO-2; cached, key-gated via
+      GOOGLE_GEOCODING_API_KEY / GOOGLE_PLACES_API_KEY). Falls back to bbox when
+      no key.
+  - gate: REOS_SWARM_COUNTRY_ALLOWLIST
+    default: ""
+    purpose: >
+      Optional CSV of ISO-2 countries that restricts the global region walk to a
+      sub-region (e.g. Southeast Asia: "MY,ID,TH,VN,PH,SG,KH,LA,MM,BN,TL") without
+      walking the whole continent. A cell is sampled only if its reverse-geocoded
+      country is in this set; everything else is dropped like ocean. Empty = no
+      restriction. Requires REOS_SWARM_LAND_FILTER=google (the country source);
+      a no-op with the offline bbox filter.
+  - gate: REOS_SWARM_TYPE_DETECTION
+    default: "0"
+    purpose: >
+      A2 — per-region asset-class detection. When on, each region runs the
+      asset classes detected for it (corpus priors, free) instead of the
+      fixed list; asset classes with no specialist are surfaced as
+      `unsupportedTypes` (the A3 dynamic-expert work queue).
+      REOS_SWARM_TYPE_DETECTION_LLM adds the region-aware (paid) Claude tier.
+  - gate: REOS_SWARM_AUTO_CREATE_EXPERTS
+    default: "0"
+    purpose: >
+      A3 — the platform creates its own expert for detected asset classes
+      that have no specialist (writes a guardrailed generated discovery-keyword
+      pack to config/discovery_keywords/_generated/; next cycle runs it). Off
+      by default; capped by REOS_SWARM_MAX_NEW_EXPERTS. Uses the template draft
+      unless REOS_SWARM_TYPE_DETECTION_LLM is on (region-aware, paid).
+
+  - gate: REOS_SWARM_SUBAGENT_DAG
+    default: "0"
+    purpose: >
+      M4 — annotate each desk run with the Discover→Enrich∥Resolve→Estimate
+      sub-agent DAG (the Model Router's per-stage model/provider/tier assignment
+      + dependency edges) under `DeskCycleReport.subAgents`. Additive /
+      observability only; the real discovery path is unchanged. Off by default.
+
+  - gate: REOS_SWARM_LAND_PIPELINE
+    default: "0"
+    purpose: >
+      LandIntel 5-step Discovery pipeline. When "1" AND in LIVE mode, a desk's
+      discovery runs the LandDiscoveryOrchestrator for its (asset_class × cell) —
+      genuine land-hunting: (1) CatalystScout predictive infrastructure anchors,
+      (2) TopologyVoid detection (reusing src/topology persistent homology),
+      (3) MarketSweep land-listing sweep + void intersection, (4) GeoAudit
+      slope/Routes/flood/VLM, (5) RelationalKGGraft entity resolution into the
+      Neo4j land KG (OWNS / ANCHORED_BY / WITHIN / REZONING_CANDIDATE_OF) —
+      instead of the generic macro_discovery pipeline job. Off by default:
+      SHADOW runs (plans only) and the default macro_discovery path are
+      unchanged; each stage degrades gracefully without API keys. An additive
+      `land_discovery` Academy job type runs the same orchestrator off the bus.
+
+  - gate: REOS_SWARM_ASSET_CLASS_UNION
+    default: "0"
+    purpose: >
+      With type-detection on, run the UNION of the configured asset classes and
+      the per-region detected asset classes — i.e. every configured specialist
+      searches every region AND novel detected asset classes still feed the A3
+      auto-create queue (exhaustive + self-extending). Off = detected-only
+      (adaptive). Used by the se_asia_full profile.
+  - gate: REOS_SWARM_GEO_ENRICH
+    default: "0"
+    purpose: >
+      After each LIVE cycle, enrich up to REOS_SWARM_GEO_ENRICH_MAX geocoded KG
+      entities with Google geo-context (Elevation/AirQuality/Solar/Address via
+      GoogleGeoEnricher) and persist it (JSON + Neo4j). Budget-gated per entity;
+      a no-op in shadow or without the per-provider REOS_GOOGLE_*_ENABLED flags +
+      keys. Off by default.
+  - gate: REOS_SWARM_GEO_ENRICH_MAX
+    default: "25"
+    purpose: >
+      Max KG entities geo-enriched per live cycle (bounds spend + latency).
+
+  # ── Model Router (M1; opt-in tiered route+cascade; config/model_router.yaml) ──
+  # ── Swarm parallel fan-out (M3; default sequential) ──
+  - gate: REOS_SWARM_REGION_CONCURRENCY
+    default: "4"
+    purpose: >
+      M3 — how many regions the Swarm Master runs concurrently. 4 (default)
+      fans out regions under asyncio with a thread pool for the IO-bound desks,
+      bounded by this cap. Increase to 8 for production swarm deployments;
+      RPM rate limiters give backpressure.
+  - gate: REOS_SWARM_DESK_CONCURRENCY
+    default: "3"
+    purpose: >
+      M3 — how many desks a Region Planner runs concurrently within one region.
+      3 (default) parallelises the modular-housing asset-class desks
+      (residential_land / mixed_development_land / transit_oriented_land).
+      Per-(provider:model) RPM rate limiters give backpressure.
+
+  # ── LandIntel discovery pipeline hardening (Spec 1; production discovery) ──
+  # Tier-1 resilience defaults to AUTO/ON-but-inert (they only ever activate on
+  # real, sustained provider failures with keys present), so the empty/offline
+  # default run is unaffected. Tier-2 (durable + adaptive) is opt-in OFF.
+  - gate: REOS_DISCOVERY_MAX_PROVIDER_FAILURE_RATE
+    default: "0.5"
+    purpose: >
+      Tier-1 — per-provider rolling failure-rate threshold for the LIVE discovery
+      circuit breaker (DiscoveryCircuitBreaker). If a discovery provider
+      (Brave / Tavily / Google / Sentinel / discovery-LLM) exceeds this over the
+      rolling window, the 5-stage run aborts cleanly with a flagged partial
+      result before burning more budget. Inert offline (zero calls ⇒ 0.0 rate).
+  - gate: REOS_DISCOVERY_CIRCUIT_BREAKER
+    default: "1"
+    purpose: >
+      Tier-1 — master switch for the live discovery breaker. ON by default but
+      only ever activates on real, sustained failures (warm-up
+      REOS_DISCOVERY_PROVIDER_MIN_OBSERVATIONS, default 4). Set to "0" to disable
+      the per-run breaker entirely.
+  - gate: REOS_DISCOVERY_PROVIDER_MIN_OBSERVATIONS
+    default: "4"
+    purpose: >
+      Tier-1 — minimum calls a provider must make in the rolling window before
+      the breaker may trip on it (avoids a spurious abort from one early error).
+  - gate: REOS_DISCOVERY_CIRCUIT_BREAKER_DISABLE
+    default: "0"
+    purpose: >
+      Tier-1 — escape hatch: when "1" the breaker logs (CRITICAL) what it would
+      have tripped on but does NOT abort (flagged in circuit_breaker.escapeHatch).
+      Development only.
+  - gate: REOS_LAND_STAGE_CALL_TIMEOUT_SECONDS
+    default: "30"
+    purpose: >
+      Tier-1 — hard per-call timeout (asyncio.wait_for) for every HTTP/LLM call
+      routed through LandStageAgent.call_with_budget, so a hung provider can't
+      stall a cell. 0 disables the timeout.
+  - gate: REOS_LAND_STAGE_CALL_RETRIES
+    default: "2"
+    purpose: >
+      Tier-1 — retries (total attempts = retries+1) with exponential backoff for
+      each call_with_budget provider/LLM call. Only the final failure records a
+      provider failure to the rolling-health emitter.
+  - gate: REOS_LAND_STAGE_CALL_BACKOFF_SECONDS
+    default: "0.5"
+    purpose: >
+      Tier-1 — initial backoff (seconds), doubled per retry, between
+      call_with_budget attempts.
+  - gate: REOS_DISCOVERY_CELL_IDEMPOTENCY
+    default: "1"
+    purpose: >
+      Tier-1 — cell-level idempotency. Each (asset_class, h3_cell, UTC day) cell
+      gets a deterministic run_ref and is skipped if it already completed today
+      (a tiny per-day JSON ledger under data/runtime/swarm/cells). Prevents
+      duplicate API spend when the swarm restarts mid-cycle. Manual single runs
+      with an explicit run_ref bypass the check.
+  - gate: REOS_DISCOVERY_ADAPTIVE_ROUTING
+    default: "0"
+    purpose: >
+      Tier-2 — adaptive stage routing. When "1" the orchestrator skips a stage
+      whose upstream signal makes it a no-op (e.g. TopologyVoid TDA when the
+      anchor set is trivially sparse), cutting cost. Off by default so all 5
+      stages always run.
+  - gate: REOS_DISCOVERY_DURABLE
+    default: "0"
+    purpose: >
+      Tier-2 — durable, resumable execution. When "1" the 5-stage DAG runs inside
+      a LangGraph StateGraph compiled with a checkpointer keyed by the cell
+      run_ref, so an overnight run resumes from the exact stage/cell after a
+      crash. Graceful fallback to the in-memory loop when langgraph/checkpointer
+      is unavailable. Off by default.
+  - gate: REOS_DISCOVERY_CHECKPOINTER
+    default: "memory"
+    purpose: >
+      Tier-2 — durable checkpointer backend: "memory" (default; resume/interrupt
+      within a process, no connection lifecycle) or "sqlite" (AsyncSqliteSaver,
+      cross-restart durable; owned as an async context manager so its aiosqlite
+      connection lives + dies inside the run loop). Falls back to memory when the
+      async sqlite saver is unavailable.
+  - gate: REOS_DISCOVERY_HITL_GATE
+    default: "0"
+    purpose: >
+      Tier-2 — human-in-the-loop pause/approve gate. When "1" the durable graph
+      interrupts before the irreversible Stage 5 (KG graft) and persists state;
+      the default auto-approves after pausing (an external approver can hold by
+      not resuming). Requires REOS_DISCOVERY_DURABLE=1. Off by default.
+
+  - gate: REOS_MODEL_ROUTER
+    default: "0"
+    purpose: >
+      Opt-in provider-agnostic Model Router for swarm sub-agents: maps each
+      role to a tier of ordered model candidates (cheap DeepSeek for extraction
+      → Claude reserved for the Tribunal). OFF by default; the existing Claude
+      role builders + LandIntel clients are unaffected. See
+      docs/technical/model-router.md.
+  - gate: REOS_MODEL_ROUTER_CASCADE
+    default: "0"
+    purpose: >
+      When on, a low-confidence / invalid response from a cheap candidate
+      escalates cheap→premium within the tier. Off by default (single-shot
+      primary per role). Independent of REOS_MODEL_ROUTER.
+
+  # ── Additional Google Cloud APIs (M6; each opt-in, OFF by default) ──
+  # Small provider classes in src/agentic_layer/services/google_apis.py; each
+  # reuses the Places/Maps key unless a dedicated GOOGLE_<X>_API_KEY is set.
+  - gate: REOS_GOOGLE_ADDRESS_VALIDATION_ENABLED
+    default: "0"
+    purpose: >
+      Address Validation API → canonical formattedAddress + verdict, the KG
+      dedup blocking key (P3b). Off by default.
+  - gate: REOS_GOOGLE_AIR_QUALITY_ENABLED
+    default: "0"
+    purpose: >
+      Air Quality API → current AQI at a coordinate, feeding the Environmental
+      specialist's ambient-AQ hard rule. Off by default.
+  - gate: REOS_GOOGLE_SOLAR_ENABLED
+    default: "0"
+    purpose: >
+      Solar API → rooftop solar potential, an ESG optionality input to the DCF.
+      Off by default.
+  - gate: REOS_GOOGLE_ELEVATION_ENABLED
+    default: "0"
+    purpose: >
+      Elevation API → real DEM metres, replacing synthetic gradient costing.
+      Off by default.
+  - gate: REOS_GOOGLE_ROUTES_ENABLED
+    default: "1"
+    purpose: >
+      Routes API → real distance/time matrix for portfolio multi-site routing.
+      Enabled for TOD premium analyst (Sprint 2).
+
+  # ── Google Place Details enrichment (P3; opt-in, OFF by default) ──
+  - gate: REOS_GOOGLE_PLACE_DETAILS_ENABLED
+    default: "0"
+    purpose: >
+      Opt-in Google Place Details enrichment on the Top-N (reviews / photos
+      / hours / rating). Reviews citing an explicit parcel size become Tier-1
+      WEB_EVIDENCE_CITED for the specialists. OFF by default so no Place
+      Details quota is spent implicitly; uses the shared GOOGLE_PLACES_API_KEY.
+
+  # ── BrightData retirement (2026-06-04) ──
+  - gate: REOS_BRIGHTDATA_ENABLED
+    default: "0"
+    purpose: >
+      BrightData is RETIRED by default. The platform substitutes Google Places
+      (discovery) + Google Place Details (enrichment) + Overpass (free safety
+      net), and keeps Brave for web evidence. While off, every BrightData
+      provider reports `degraded`, removing it from the discovery cascade, the
+      enrichment seam, and the geocoding cascade at once. Set to "1" to opt
+      back in (BrightData also failed silently in production — run
+      20260602T160535Z).
+
+  # ── P0 Tier-3 (2026-06-26) — enabled-by-default enhancements ──────────
+  - gate: REOS_HYBRID_GRAPHRAG_ENABLED
+    default: "1"
+    purpose: >
+      P0 — Hybrid GraphRAG router for the Assistant: fuses KG graph
+      traversal, vector RAG, and hybrid embedding search into a single
+      reranked evidence payload. On by default (in-memory paths are
+      zero external cost). Set to "0" to disable.
+
+  - gate: REOS_LEARNED_VALUATION_PRIORS
+    default: "1"
+    purpose: >
+      P0 — Online Bayesian learned valuation priors. When on, observed
+      parcel comparables are folded into per-(region, zoning) price
+      posteriors using a conjugate Normal-Normal update. The blended
+      price overrides the country-prior ladder estimate. Set to "0"
+      to use the ladder alone.
+
+  # ── Tier-3 enhancements (2026-06-26) — all ON by default, production-ready ──
+  # Every module has graceful degradation: missing dependency → silent fallback.
+  - gate: REOS_HEDONIC_MODEL_ENABLED
+    default: "1"
+    purpose: >
+      P1.3 — Spatial hedonic model (XGBoost + SHAP). When enabled,
+      LandValuationOracle.predict_for_parcel() uses the trained hedonic
+      model instead of FAR-based arithmetic. Gracefully falls back to
+      deterministic FAR arithmetic when no model is trained.
+
+  - gate: REOS_AVM_ENABLED
+    default: "1"
+    purpose: >
+      P1.4 — Automated Valuation Model ensemble. When enabled, the
+      AVMModel.predict() replaces deterministic GDV estimation with
+      XGBoost regression + SHAP explainability. Untrained → falls back
+      to catalog mid-band price. Train with scripts/train_avm.py.
+
+  - gate: REOS_TEMPORAL_CHANGE_ENABLED
+    default: "1"
+    purpose: >
+      P3.1 — Temporal change detector (Stage 4.5). Multi-temporal
+      Sentinel-2 NDVI difference for land-cover change classification.
+      Skips gracefully when pystac-client or STAC endpoint unavailable.
+
+  - gate: REOS_COUNTRY_SCRAPER_ENABLED
+    default: "1"
+    purpose: >
+      P3.2 — BeautifulSoup-structured government portal scraping with
+      per-country CSS selectors from country packs. Falls back to basic
+      httpx + HTML strip when beautifulsoup4 is not installed.
+
+  - gate: REOS_LLM_ENTITY_RESOLUTION
+    default: "1"
+    purpose: >
+      P2.2 — LLM-augmented entity resolution. When enabled, the
+      RelationalKGGraft agent uses a cheap LLM call (DeepSeek flash,
+      ~$0.001/call) to match candidates to existing KG entities with
+      different names (rebranding, legal suffix variants). Skips when
+      LLM key is unavailable.
+
+  - gate: REOS_SWARM_BANDIT_ALLOCATION
+    default: "1"
+    purpose: >
+      P4.1 — Thompson-sampling bandit region allocation. When enabled,
+      the conductor uses expected-reward sampling instead of uniform
+      random shuffle for region selection. Cold start: uniform prior
+      (Beta(1,1)) → naturally degrades to exploration until reward
+      signals accumulate.
+
+  - gate: REOS_AGENT_SOCIETY_ENABLED
+    default: "1"
+    purpose: >
+      P4.2 — Multi-agent society (Scout/Auditor/Librarian/Valuer/
+      Strategist). When enabled, discovery agents communicate via
+      structured SocietyBoard messages. Falls back to monolithic DAG
+      when any role fails to initialize.
+
+  # ── Modular housing intelligence layer (Sprints 1-5; 2026-07-24) ──────────
+  - gate: REOS_MODULAR_FOCUS
+    default: "1"
+    purpose: >
+      Sprint 2 — Enable the modular housing scoring pass (score_modular_suitability)
+      on all land candidates before geo-audit. Produces modular_suitability_score,
+      modular_suitable flag, and modular_suitability_reasons on each candidate.
+      Set to "0" to run a generic land discovery without modular pre-filtering.
+
+  - gate: REOS_MODULAR_SCOUT_ENABLED
+    default: "1"
+    purpose: >
+      Sprint 2 — Enable ModularSiteScoutAgent (DAG stage after catalyst_scout).
+      Runs housing-specific Google Places + Brave queries for modular/IBS/DfMA
+      land parcels and merges new candidates into the discovery pool.
+
+  - gate: REOS_DEMAND_SIGNAL_ENABLED
+    default: "1"
+    purpose: >
+      Sprint 2 — Enable DemandSignalAgent (DAG stage after market_sweep). Pulls
+      World Bank Open Data + Brave for rental yields, housing deficits, and
+      government programmes. Produces demand_profile per region (demand_score,
+      demand_regime: hot/neutral/cold) consumed by SpatialArbitrageAgent.
+
+  - gate: REOS_TOD_PREMIUM_ENABLED
+    default: "1"
+    purpose: >
+      Sprint 2 — Enable TODPremiumAnalystAgent (DAG stage after coordinate_enrichment).
+      Computes walk-time to nearest MRT/BRT/LRT station via Overpass + Google Routes.
+      Applies asymmetric GDV premium: residential +9.5% ≤400m, commercial -5% ≤400m.
+      Requires REOS_GOOGLE_ROUTES_ENABLED=1 for real walk-time; falls back to
+      Haversine distance otherwise.
+
+  - gate: REOS_MACRO_REGIME_ENABLED
+    default: "1"
+    purpose: >
+      Sprint 5 — Enable MacroRegimeAgent (first DAG stage). Collects OPR rates,
+      HPI trends, and government housing programmes per country. Produces
+      macro_regime overlay (demand_regime, wacc_adjustment_bps, feasibility_flag)
+      read by all downstream agents. 24h disk cache minimises API spend.
+
+  - gate: REOS_COMPETITOR_SITE_ENABLED
+    default: "1"
+    purpose: >
+      Sprint 5 — Enable CompetitorSiteAgent (DAG stage after modular_clustering).
+      Maps competing modular/prefab projects within 5km and approved planning
+      permissions within 2km. Produces competitive_moat_score per candidate
+      (strong/moderate/weak) that adjusts the revenue assumption in SpatialArbitrageAgent.
+
+  - gate: REOS_MODULAR_CLUSTERING_ENABLED
+    default: "1"
+    purpose: >
+      Sprint 1 — Spatial clustering of candidate parcels into modular housing
+      development clusters (DBSCAN ε=2 km). Groups 2+ nearby candidates into
+      shared-logistics clusters with assembly_potential score, shared infra
+      savings estimate, and parcel_cluster KG entities. Set to "0" to skip
+      clustering (useful for non-residential asset classes).
+
+  - gate: REOS_ENABLE_MONTE_CARLO
+    default: "1"
+    purpose: >
+      Enable Monte Carlo sensitivity analysis (500 simulations) on the DCF
+      engine. Produces P10/P50/P90 IRR bands and CVaR risk-adjusted return
+      (StochasticRiskEngine). Previously off by default; enabling surfaces the
+      real uncertainty range to the investor report.
+
+  - gate: REOS_UTILITY_INFRASTRUCTURE_ENABLED
+    default: "1"
+    purpose: >
+      Sprint 1 — Per-parcel utility access detection via Overpass/OSM.
+      Queries for power lines, water works, sewage, and telecom within
+      defined radii of each candidate parcel. Populates
+      utility_access_bundle on each candidate (power/water/sewage/telecom
+      status + connection_cost_estimate_eur CAPEX uplift for the DCF).
+      Graceful: Overpass unreachable → absent bundle, never blocks DAG.
+
+  - gate: REOS_DISCOVERY_TEMPORAL_ENABLED
+    default: "1"
+    purpose: >
+      P4.3 — Temporal.io durable execution. When enabled, each discovery
+      stage becomes an independently-retryable Temporal Activity with
+      zero-cost HITL await. Gracefully falls back to in-memory LangGraph
+      execution when Temporal server is unreachable.
+
+  # ── Global production-scale (2026-06-27) — all ON by default ──────────
+  - gate: REOS_TIERED_ENTITY_RESOLUTION
+    default: "1"
+    purpose: >
+      P0.2 — Three-tier entity resolution (deterministic UUID5 + probabilistic
+      fuzzy matching + deep LLM). Tier-1 is free and always on; Tier-2 uses a
+      cheap LLM call (~$0.001); Tier-3 is flag-gated separately. Set to "0" to
+      fall back to deterministic-only resolution.
+
+  - gate: REOS_DEEP_ENTITY_RESOLUTION
+    default: "1"
+    purpose: >
+      P0.2 Tier-3 — Deep LLM entity resolution for ambiguous matches (0.55 <=
+      fuzzy score < 0.85). ~$0.01/call via DeepSeek flash. Enabled for
+      OwnerNetworkAnalystAgent Levenshtein grouping (Sprint 3).
+
+  - gate: REOS_COUNTRY_BOOTSTRAP_ENABLED
+    default: "1"
+    purpose: >
+      P0.1 — Global country bootstrap pipeline (World Bank + Wikipedia + OSM).
+      When ON, discovery for an unknown country auto-triggers open-data
+      collection and draft country-pack creation. Free (anonymous APIs); LLM
+      refinement is opt-in.
+
+  - gate: REOS_COUNTRY_RAG_ENRICH_ENABLED
+    default: "1"
+    purpose: >
+      P0.3 — Per-country RAG auto-enrichment. When ON, each discovery run
+      appends price observations to country/<ISO2>/market.md, continuously
+      deepening the RAG corpus. Zero additional cost (local file writes).
+
+  - gate: REOS_CROSS_COUNTRY_TRANSFER_ENABLED
+    default: "1"
+    purpose: >
+      P1.3 — Cross-country knowledge transfer. When ON, high-confidence Wiki
+      principles are propagated to neighbouring countries with similarity-
+      weighted discount factors after each consolidation cycle.
+
+  # ── Unified provider selection (2026-06-27) ────────────────────────────
+  - gate: REOS_LANDINTEL_GEO_PROVIDER
+    default: "google"
+    purpose: >
+      Geo/maps provider tier for the entire LandIntel discovery pipeline.
+      'google' = Google Places + Routes + Elevation (full signal, paid).
+      'free' = Overpass + OSRM + Open Topo Data (zero-cost, open data).
+      Toggleable from the cockpit SwarmRunControl UI. When 'free', all
+      Google APIs are bypassed regardless of individual flag settings.
+      Individual Google API flags (Routes, Elevation, etc.) fine-tune
+      within 'google' mode only.
+
+  - gate: REOS_LANDINTEL_WEB_SEARCH
+    default: "auto"
+    purpose: >
+      Web search provider for the LandIntel discovery pipeline.
+      'auto' = tiered: DeepSeek+DDG → Serper → Brave (best coverage at
+      minimal cost). 'deepseek_ddg' = DuckDuckGo + DeepSeek extraction
+      (free, zero API keys). 'brave' = Brave Search API ($5/1K).
+      'tavily' = Tavily API ($8/1K). 'serper' = Serper.dev Google SERP
+      ($0.30/1K). Toggleable from the cockpit SwarmRunControl UI (3rd row).
+
+reserved_after_freeze:
+  # Operators who NEED to set one of these post-freeze should record
+  # the reason in the run log and notify the PO. CI does not block
+  # but the audit checklist surfaces every override.
+  - gate: REOS_CIRCUIT_BREAKER_DISABLE
+    default: "0"
+    purpose: >
+      Emergency escape hatch for the breaker. Turning this on lets
+      the pipeline run despite breaker failures; outputs are flagged.

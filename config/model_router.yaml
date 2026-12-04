@@ -1,0 +1,163 @@
+# Model Router (M1) — tiered route + cascade for the autonomous Flow-1 swarm.
+#
+# Maps each agent ROLE to a TIER; each tier lists ordered model CANDIDATES
+# cheap→premium. `ModelRouter.build_for_role(role)` builds the tier's primary
+# candidate (degrading to the next when a provider key is missing). With
+# cascade enabled (REOS_MODEL_ROUTER_CASCADE=1), a low-confidence / invalid
+# response from a cheap candidate escalates to the next one up.
+#
+# This is OPT-IN scaffolding for the swarm sub-agents (M4). The existing 7
+# Claude role builders + the LandIntel per-role clients are unchanged and
+# remain the platform default. Prices are USD per 1M tokens (June-2026
+# benchmarks; adjust here — never hardcode model ids in code).
+#
+# ⚠ BEFORE A LIVE RUN: verify the `id:` values below exist on YOUR DeepSeek +
+#   Anthropic accounts and the prices match your billing. The Claude role
+#   models the rest of the platform uses come from the REOS_CLAUDE_*_MODEL env
+#   vars (see .env.example) — keep these tiers consistent with those.
+version: 1
+
+# Escalate cheap→premium on a rejected response. Overridable by
+# REOS_MODEL_ROUTER_CASCADE; default off (single-shot primary per role).
+cascade_enabled: false
+
+tiers:
+  t1_extract:
+    description: >
+      High-frequency land extraction — parcel qualify / asset-class
+      detect / listing-evidence parse / parcel enrich. Cheapest capable
+      model; the bulk of swarm token volume.
+    candidates:
+      - {provider: deepseek, id: deepseek-v4-flash, in_per_mtok: 0.14, out_per_mtok: 0.28, rpm: 500}
+      - {provider: claude,   id: claude-haiku-4-5, in_per_mtok: 1.00, out_per_mtok: 5.00, rpm: 50}
+
+  t2_reason:
+    description: >
+      Mid reasoning — expert-draft / valuation-brief / entity resolution /
+      narrative. More capable than t1, still well below premium.
+    candidates:
+      - {provider: deepseek, id: deepseek-v4-pro, in_per_mtok: 0.435, out_per_mtok: 0.87, rpm: 200}
+      - {provider: claude,   id: claude-sonnet-4-6, in_per_mtok: 3.00, out_per_mtok: 15.00, rpm: 30}
+
+  t3_premium:
+    description: >
+      Premium — RESERVED for the Tribunal adversarial debate + constitutional
+      critic only. Highest quality, highest cost.
+    candidates:
+      - {provider: claude, id: claude-opus-4-8, in_per_mtok: 15.00, out_per_mtok: 75.00, rpm: 20}
+
+# Role → tier. Unmapped roles fall back to `default_tier`.
+# Roles are model-routing names (domain-neutral). For Platform LandIntel they
+# carry land semantics: `type_detection` = asset-class detection,
+# `qualify` = parcel qualification, `evidence_parse` = listing/registry
+# evidence parsing, `enrich` = parcel enrichment, `discover` = parcel
+# discovery, `estimate` = land valuation (GDV / development potential),
+# `expert_draft` = land-specialist drafting, `narrative` = investment memo.
+roles:
+  # Swarm land-extraction sub-agents (M4).
+  type_detection: t1_extract       # asset-class detection
+  qualify: t1_extract              # parcel qualification
+  evidence_parse: t1_extract       # listing / registry evidence parse
+  enrich: t1_extract               # parcel enrichment
+  discover: t1_extract             # parcel discovery
+  # Mid-reasoning sub-agents.
+  resolve: t2_reason               # owner / entity resolution
+  estimate: t2_reason              # land valuation (GDV / dev potential)
+  expert_draft: t2_reason          # land-specialist expert draft
+  narrative: t2_reason             # investment memo narrative
+  # Tribunal — premium, reserved (CFO ⇄ Risk land-deal debate + critic).
+  debate: t3_premium
+  critic: t3_premium
+
+default_tier: t1_extract
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Provider Layer v2 (Phase 1A — ADDITIVE) — unified, provider-agnostic config
+# consumed by `src/agentic_layer/providers/`. The v1 keys above (tiers / roles /
+# default_tier / cascade_enabled) are UNCHANGED and remain the source of truth
+# for the existing `ModelRouter`; this nested block never collides with them.
+#
+# Canonical tiers are low | medium | high. Model ids mirror today's defaults
+# (claude_provider.py + assistant/model_tiers.py). If this block is absent the
+# provider layer falls back to built-in defaults, so it works standalone.
+# ══════════════════════════════════════════════════════════════════════════════
+provider_layer:
+  version: 2
+
+  # Per-provider model id for each canonical tier. Code never hardcodes an id.
+  providers:
+    anthropic:
+      low: claude-haiku-4-5
+      medium: claude-sonnet-4-6
+      high: claude-opus-4-8
+    openai:
+      low: gpt-4.1-nano
+      medium: gpt-4.1-mini
+      high: gpt-4.1
+    deepseek:
+      # DeepSeek is the platform default. The cheap, HIGH-CONCURRENCY extraction
+      # tier (catalyst-scout / qualify / triage — dozens of parallel calls) uses
+      # the fast deepseek-v4-flash so it never exceeds the per-call timeout under
+      # fan-out; reasoning + premium (valuation / narrative / Tribunal debate +
+      # critic) use deepseek-v4-pro. Set low back to deepseek-v4-pro only if you
+      # want top-tier reasoning on the extraction tier AND lower concurrency.
+      low: deepseek-v4-flash
+      medium: deepseek-v4-pro
+      high: deepseek-v4-pro
+    gemini:
+      low: gemini-2.5-flash-lite
+      medium: gemini-2.5-flash
+      high: gemini-2.5-pro
+    ollama:
+      low: llama3.1
+      medium: llama3.1
+      high: llama3.1
+
+  # Canonical tiers (cheap → premium). Descriptions only; ids live under providers.
+  tiers:
+    low:
+      description: High-frequency extraction / triage / qualify (cheapest capable).
+    medium:
+      description: Mid reasoning / narrative / valuation / scout.
+    high:
+      description: Premium — Tribunal debate + constitutional critic (reserved).
+
+  # Canonical role → tier for EVERY legacy vocabulary. Unmapped roles fall back
+  # to `default_tier`. (The provider-layer alias table in config.py carries the
+  # same mapping as a built-in default, so this block is optional.)
+  roles:
+    # (1) model_router.yaml v1 — tier names + roles
+    t1_extract: low
+    t2_reason: medium
+    t3_premium: high
+    type_detection: low
+    qualify: low
+    evidence_parse: low
+    enrich: low
+    discover: low
+    resolve: medium
+    estimate: medium
+    expert_draft: medium
+    narrative: medium
+    debate: high
+    critic: high
+    # (2) assistant/model_tiers.py
+    planner: medium
+    reason: medium
+    fast: low
+    high: high
+    synthesis: high
+    # (3) claude_provider.py — the 7 Claude roles
+    model: medium
+    reasoning: medium
+    supervisor: medium
+    vlm: medium
+    utility: low
+    # (4) services/landintel_llm_clients.py
+    triage: low
+    graphrag: low
+    polyglot: low
+    scout: medium
+    specialist_reasoning: medium
+
+  default_tier: medium

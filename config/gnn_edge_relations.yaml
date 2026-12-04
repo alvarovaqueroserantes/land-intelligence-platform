@@ -1,0 +1,33 @@
+# GNN edge-relation taxonomy (Platform LandIntel land domain).
+# Externalises the EDGE_RELATION_NAMES tuple in
+# src/neural_graphs/dataset_builder.py. RGCNConv learns a separate
+# transform per relation id; the count + order here drives the
+# `num_relations` hyperparameter and the relation embedding indices.
+schema_version: "2.0.0"
+description: "Land edge relation types consumed by the heterogeneous GAT/GNN models."
+edge_relations:
+  - id: 0
+    name: road_segment
+    symmetric: true
+    from_types: [road_junction, road_junction]
+    to_types: [road_junction, road_junction]
+  - id: 1
+    name: owns
+    symmetric: false
+    from_types: [owner_company]
+    to_types: [parcel]
+  - id: 2
+    name: adjacent_to
+    symmetric: true
+    from_types: [parcel, parcel]
+    to_types: [parcel, parcel]
+  - id: 3
+    name: anchored_by
+    symmetric: false
+    from_types: [parcel, catalyst]
+    to_types: [catalyst, parcel]
+  - id: 4
+    name: within_void
+    symmetric: false
+    from_types: [parcel]
+    to_types: [zoning_district]

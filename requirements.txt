@@ -1,0 +1,88 @@
+# --- Geospatial & Metric Space ---
+osmnx>=1.9.1
+networkx>=3.2.1
+pyproj>=3.6.1
+geopandas>=0.14.3
+pandas>=2.2.2
+fiona>=1.10.1
+h3>=4.0.0  # Uber H3 hierarchical hex indexing (roadmap 1.1)
+
+# --- Topological Data Analysis (TDA) ---
+ripser>=0.6.15
+
+# --- Graph Neural Networks (GAT) ---
+torch>=2.2.1
+torch-geometric>=2.5.0
+
+# --- Core Math & Execution ---
+numpy>=2.4.6
+scipy>=1.12.0
+scikit-learn>=1.4
+numba>=0.59.0
+joblib>=1.3.2
+httpx>=0.28.1
+redis>=8.0.0
+boto3>=1.34
+psycopg[binary]>=3.2.0
+
+# --- Security / Auth (Phase 0 hardening) ---
+pyjwt[crypto]>=2.8.0  # OIDC JWT signature verification against IdP JWKS (D-003)
+
+# --- API / Web service (FastAPI control plane + SSE streaming) ---
+# Imported directly across src/api/* + MCP server; previously only present
+# ad-hoc in dev venvs, so CI failed at collection with
+# `ModuleNotFoundError: No module named 'fastapi'`. uvicorn also arrives via
+# fastmcp (>=0.35) but is pinned here explicitly for the control-plane server.
+fastapi>=0.110.0
+uvicorn[standard]>=0.30.0
+sse-starlette>=2.0.0
+pydantic-settings>=2.2.0
+
+# --- Observability (Phase 1D — LLM token/cost/latency telemetry, D-021) ---
+opentelemetry-sdk>=1.20.0
+opentelemetry-api>=1.20.0
+
+# --- Postgres-everywhere (Phase 1A — I-007) ---
+alembic>=1.13.0
+pgvector>=0.3.0
+psycopg-pool>=3.2.0
+
+# --- Neo4j native graph KG backbone (B0 — REOS_KG_STORE=neo4j; AuraDB managed) ---
+neo4j>=5.20.0
+
+
+# --- Agentic Layer & RAG (Multimodal Vision) ---
+langgraph>=0.2.34
+langchain>=0.1.16
+langchain-anthropic>=1.4.4
+# OpenAI wire-protocol SDK — required by the provider layer's OpenAIProvider and
+# its DeepSeek subclass (DeepSeek speaks the OpenAI chat-completions protocol).
+# Without it every DeepSeek/OpenAI discovery LLM call raises ProviderUnavailable.
+openai>=1.40.0
+langchain-community>=0.4.2
+langchain-huggingface>=1.2.2
+faiss-cpu>=1.7
+sentence-transformers>=3.0.1
+pypdf>=4.2.0
+pdf2image>=1.17.0
+Pillow>=10.2.0
+unstructured[pptx]>=0.13.0
+python-pptx>=1.0.2
+tiktoken>=0.6.0
+python-dotenv>=1.0.1
+duckduckgo-search>=5.3.0
+
+# --- V5 Cognitive Board (HMAS Extensions) ---
+langgraph-checkpoint-sqlite>=2.0.0
+matplotlib>=3.10.9
+
+# --- V6 Cognitive Board SOTA 2026 ---
+fastmcp>=0.4.0
+
+pystac-client
+
+# --- Tier-3 LandIntel enhancements (2026-06-26) ---
+xgboost>=3.0
+shap>=0.46
+beautifulsoup4>=4.12
+temporalio>=1.5  # optional — durable execution (REOS_DISCOVERY_TEMPORAL_ENABLED=0)

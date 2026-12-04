@@ -1,0 +1,232 @@
+# CountryA Country Pack — Platform LandIntel (real-estate / land-hunting).
+#
+# Carries land / real-estate development economics. Country identity
+# fields (ISO2, name, currency, languages, geopolitics, registries)
+# plus per-ASSET-CLASS land economics and a top-level `land_economics`
+# block with the country-wide land development constants (sale price by
+# zoning, RPGT, stamp duty, construction cost, rezoning timeline).
+
+schema_version: "1.0.0"
+
+# ─────────────────────────────────────────────────────────────────────
+# 1. Identity
+# ─────────────────────────────────────────────────────────────────────
+country_iso2: "MY"
+country_name: "CountryA"
+
+# ─────────────────────────────────────────────────────────────────────
+# 2. Currency + financial constants
+# ─────────────────────────────────────────────────────────────────────
+currency:
+  iso: "MYR"
+  eur_local_exchange_rate: 4.70   # default rate (land_intel_agent.py:137)
+
+# ─────────────────────────────────────────────────────────────────────
+# 3. Geopolitical
+# ─────────────────────────────────────────────────────────────────────
+border_pairs:
+  - { with_country: "SG", border_latitude: 1.45 }   # config/settings.py:172
+
+# ─────────────────────────────────────────────────────────────────────
+# 4. Languages (matches polyglot_sourcing.py:80-132)
+# ─────────────────────────────────────────────────────────────────────
+languages:
+  primary:
+    code: "ms"
+    name: "Bahasa Melayu"
+  secondary:
+    - { code: "en", name: "English",  weight: 1.0 }   # de-facto bilingual
+    - { code: "zh", name: "Mandarin", weight: 0.33 }
+    - { code: "ta", name: "Tamil",    weight: 0.08 }
+    - { code: "hi", name: "Hindi",    weight: 0.05 }
+
+# ─────────────────────────────────────────────────────────────────────
+# 5. Registries (public land / property data sources queried by the
+#    H2.A multi-registry fan-out). For Platform LandIntel these are the
+#    land-title / valuation / planning registries; the `enricher` slug
+#    names the Python enricher class to instantiate.
+# ─────────────────────────────────────────────────────────────────────
+registries:
+  - id: "agencya"
+    name: "AGENCYA Property Market Report 2024 (valuation transactions)"
+    enricher: "agencya"
+    csv: "data/04_external/agencya_property_transactions_2024.csv"
+    categories: null   # multi-asset-class (carries `zoning` column)
+    match:
+      haversine_threshold_km: 0.5
+      name_jaccard_threshold: 0.6
+
+  - id: "ptg_region_a"
+    name: "Pejabat Tanah & Galian Region A — Land Title Registry 2024"
+    enricher: "ptg"
+    csv: "data/04_external/ptg_region_a_land_titles_2024.csv"
+    categories: null   # multi-asset-class (carries `zoning` column)
+    match:
+      haversine_threshold_km: 0.5
+      name_jaccard_threshold: 0.6
+
+  - id: "regionl_local_plan"
+    name: "RegionL Local Plan 2024 (zoning / planning)"
+    enricher: "local_plan"
+    csv: "data/04_external/regionl_local_plan_2024.csv"
+    categories: null   # multi-asset-class (carries `zoning` column)
+    match:
+      haversine_threshold_km: 0.5
+      name_jaccard_threshold: 0.6
+
+# ─────────────────────────────────────────────────────────────────────
+# 6. Country-wide land / real-estate development economics
+#    (sale price by zoning, construction cost, RPGT, stamp duty,
+#     rezoning timeline). All prices/costs in MYR.
+# ─────────────────────────────────────────────────────────────────────
+land_economics:
+  # Realisable sale price of BUILT floor area (MYR per m²), keyed by
+  # zoning type (mirrors config/zoning_far_table.yaml mid-band).
+  # Replaces the legacy gate-fee / FIT / electricity-tariff revenue inputs.
+  sale_price_per_sqm_by_zoning:
+    industrial: 2200
+    residential: 4800
+    commercial: 8500
+    agricultural: 90
+    mixed_use: 6800
+    transit_oriented: 9500
+  # Development / construction cost of built floor area (MYR per m²),
+  # keyed by zoning type (development / construction cost inputs).
+  construction_cost_per_sqm:
+    industrial: 1500
+    residential: 2000
+    commercial: 2600
+    agricultural: 400
+    mixed_use: 2400
+    transit_oriented: 2700
+  # Real Property Gains Tax — applied to development/disposal gains
+  # (CountryA RPGT, disposal within 3 years for companies, 2024 AGENCYL).
+  rpgt_rate_pct: 30.0
+  # Stamp duty on the instrument of transfer (CountryA MOT ad-valorem,
+  # top marginal band 2024).
+  stamp_duty_pct: 4.0
+  # Typical months to obtain rezoning / planning permission (kebenaran
+  # merancang) for a change-of-use application in Region A.
+  rezoning_timeline_months: 18
+
+# ─────────────────────────────────────────────────────────────────────
+# 6b. Government planning / investment portals
+#    Consumed by the Spec-1 CatalystScout agent
+#    (catalyst_scout._pack_portals reads `CountryPack.raw["government_portals"]`).
+#    The pack is the single source of per-country truth; CatalystScout merges
+#    these with its built-in defaults and de-dupes by url.
+# ─────────────────────────────────────────────────────────────────────
+government_portals:
+  - { name: "AGENCYE",      url: "https://www.agencye.gov.my",       type: "investment" }
+  - { name: "EPU",       url: "https://www.epu.gov.my",        type: "planning" }
+  - { name: "PLANCountryA", url: "https://www.plancountrya.gov.my", type: "planning" }
+  - { name: "AGENCYA",      url: "https://www.agencya.gov.my",       type: "valuation" }
+
+# ─────────────────────────────────────────────────────────────────────
+# 7. Per-asset-class land economics + valuation bounds.
+#    Each asset class maps 1:1 to a swarm optimizer_category. `zoning`
+#    links the asset class to config/zoning_far_table.yaml.
+# ─────────────────────────────────────────────────────────────────────
+categories:
+
+  # ── Industrial / logistics development land ──────────────────────
+  industrial_land:
+    isic: "6810"
+    zoning: "industrial"
+    valuation_factors:
+      permitted_far: 1.0
+      sale_price_per_sqm: 2200
+      construction_cost_per_sqm: 1500
+      unit: "MYR per m² of built floor area"
+      source: "AGENCYA Property Market Report 2024 (industrial, RegionL); AGENCYB cost index 2024"
+      confidence_floor: 0.45
+      confidence_ceiling_with_registry_lookup: 0.70
+    price_bounds:
+      sale_price_per_sqm_min: 1500
+      sale_price_per_sqm_max: 3500
+      rationale: "RegionL industrial built-up sale prices span ~MYR 1.5k → 3.5k/m²; catalyst (port/highway) proximity drives the upper band"
+
+  # ── Residential development plots ────────────────────────────────
+  residential_land:
+    isic: "6810"
+    zoning: "residential"
+    valuation_factors:
+      permitted_far: 2.5
+      sale_price_per_sqm: 4800
+      construction_cost_per_sqm: 2000
+      unit: "MYR per m² of built floor area"
+      source: "AGENCYA Property Market Report 2024 (residential strata + landed, Region A); REHDA cost survey 2024"
+      confidence_floor: 0.50
+      confidence_ceiling_with_registry_lookup: 0.72
+    price_bounds:
+      sale_price_per_sqm_min: 3000
+      sale_price_per_sqm_max: 8000
+      rationale: "Region A mid-density residential built-up MYR 3k → 8k/m²; TOD overlays push toward the ceiling"
+
+  # ── Retail / office commercial sites ─────────────────────────────
+  commercial_land:
+    isic: "6810"
+    zoning: "commercial"
+    valuation_factors:
+      permitted_far: 4.0
+      sale_price_per_sqm: 8500
+      construction_cost_per_sqm: 2600
+      unit: "MYR per m² of built floor area"
+      source: "AGENCYA Property Market Report 2024 (commercial / office, CITYT CBD); AGENCYB high-rise index 2024"
+      confidence_floor: 0.45
+      confidence_ceiling_with_registry_lookup: 0.68
+    price_bounds:
+      sale_price_per_sqm_min: 5000
+      sale_price_per_sqm_max: 16000
+      rationale: "CITYT CBD commercial built-up MYR 5k → 16k/m²; high band but highest build cost + absorption risk"
+
+  # ── Farmland / plantation land ───────────────────────────────────
+  agricultural_land:
+    isic: "6810"
+    zoning: "agricultural"
+    valuation_factors:
+      permitted_far: 0.1
+      sale_price_per_sqm: 90
+      construction_cost_per_sqm: 400
+      unit: "MYR per m² (land-area driven, not floor-area driven)"
+      source: "AGENCYA agricultural land transactions 2024 (Region A / Region C); DOA valuation guidelines"
+      confidence_floor: 0.40
+      confidence_ceiling_with_registry_lookup: 0.65
+    price_bounds:
+      sale_price_per_sqm_min: 30
+      sale_price_per_sqm_max: 250
+      rationale: "Plantation / farmland MYR 30 → 250/m²; the upside is a rezoning play, captured via rezoning_probability not FAR"
+
+  # ── Mixed-use development sites ───────────────────────────────────
+  mixed_development_land:
+    isic: "6810"
+    zoning: "mixed_use"
+    valuation_factors:
+      permitted_far: 3.5
+      sale_price_per_sqm: 6800
+      construction_cost_per_sqm: 2400
+      unit: "MYR per m² of built floor area"
+      source: "AGENCYA Property Market Report 2024 (integrated mixed development, RegionL); REHDA cost survey 2024"
+      confidence_floor: 0.45
+      confidence_ceiling_with_registry_lookup: 0.68
+    price_bounds:
+      sale_price_per_sqm_min: 4000
+      sale_price_per_sqm_max: 13000
+      rationale: "Integrated mixed-development built-up MYR 4k → 13k/m²; blended residential + commercial band"
+
+  # ── Transit-oriented development parcels ─────────────────────────
+  transit_oriented_land:
+    isic: "6810"
+    zoning: "transit_oriented"
+    valuation_factors:
+      permitted_far: 5.0
+      sale_price_per_sqm: 9500
+      construction_cost_per_sqm: 2700
+      unit: "MYR per m² of built floor area"
+      source: "AGENCYA transactions near RTS/MRT/HSR nodes 2024; SPAD/MyHSR TOD density guidelines"
+      confidence_floor: 0.50
+      confidence_ceiling_with_registry_lookup: 0.72
+    price_bounds:
+      sale_price_per_sqm_min: 5500
+      sale_price_per_sqm_max: 18000
+      rationale: "TOD built-up MYR 5.5k → 18k/m²; FAR uplift near a transit node is the defining catalyst"

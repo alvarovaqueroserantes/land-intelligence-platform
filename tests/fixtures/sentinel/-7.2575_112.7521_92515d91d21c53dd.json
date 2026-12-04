@@ -1,0 +1,14 @@
+{
+  "image_id": "S2B_MSIL2A_20260428T031121_N0510_R076_T49MBT_20260428T084412",
+  "captured_at": "2026-04-28T03:11:21+00:00",
+  "thumbnail_url": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20260428T031121_N0510_R076_T49MBT_20260428T084412/preview.jpg",
+  "raw_payload": {
+    "collection": "sentinel-2-l2a",
+    "cloud_cover": 8.7,
+    "properties": {
+      "eo:cloud_cover": 8.7,
+      "datetime": "2026-04-28T03:11:21Z"
+    }
+  },
+  "cached_at": "2026-05-18T10:00:00+00:00"
+}

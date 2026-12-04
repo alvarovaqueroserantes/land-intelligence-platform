@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Debt/equity financing scenarios consumed by the DCF engine (W8). Resolution: region-specific key → `default` → all-equity baked-in fallback. Default = all-equity (preserves legacy behaviour); flip per-deployment via deployment_manifest.financing_terms_ref.",
+  "scenarios": {
+    "default": {
+      "_description": "All-equity baseline — produces today's IRR/NPV with no financing overlay. Use this for backwards-compat replay tests.",
+      "debt_equity_ratio": 0.0,
+      "cost_of_debt_pct": 0.0,
+      "cost_of_equity_pct": 0.12,
+      "tenor_years": 0,
+      "grace_period_years": 0,
+      "schedule_type": "linear",
+      "capitalize_grace_interest": false
+    },
+    "MY_default": {
+      "_description": "CountryA generic — 65/35 debt/equity, 6.5% cost of debt, 12-year tenor, 2-year grace, linear amortisation. Cited basis: typical Maybank/RHB project-finance terms for land-development projects.",
+      "debt_equity_ratio": 0.65,
+      "cost_of_debt_pct": 0.065,
+      "cost_of_equity_pct": 0.12,
+      "tenor_years": 12,
+      "grace_period_years": 2,
+      "schedule_type": "linear",
+      "capitalize_grace_interest": false
+    },
+    "MY_region_a": {
+      "_description": "CountryA Region A (RegionL SEZ) — 75/25 debt/equity, 5.8% cost of debt (SEZ green-finance discount), 15-year tenor, 2-year grace, linear amortisation.",
+      "debt_equity_ratio": 0.75,
+      "cost_of_debt_pct": 0.058,
+      "cost_of_equity_pct": 0.11,
+      "tenor_years": 15,
+      "grace_period_years": 2,
+      "schedule_type": "linear",
+      "capitalize_grace_interest": false
+    },
+    "EU_default": {
+      "_description": "European Union baseline — 70/30 debt/equity, 4.5% cost of debt, 18-year tenor, 1-year grace, annuity amortisation. Cited basis: EIB / EU Innovation Fund typical project-finance terms.",
+      "debt_equity_ratio": 0.70,
+      "cost_of_debt_pct": 0.045,
+      "cost_of_equity_pct": 0.09,
+      "tenor_years": 18,
+      "grace_period_years": 1,
+      "schedule_type": "annuity",
+      "capitalize_grace_interest": true
+    }
+  },
+  "_notes": {
+    "debt_equity_ratio": "Share of total CAPEX financed by debt (0.0–0.95). The remainder is equity.",
+    "schedule_type": "'linear' = principal/N each year after grace; 'annuity' = constant PMT (interest + principal) computed via PMT(r,n,P).",
+    "capitalize_grace_interest": "When true, interest during grace is added to principal at first repayment; when false, interest is paid in cash during grace."
+  }
+}

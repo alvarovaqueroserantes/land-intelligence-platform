@@ -1,0 +1,172 @@
+# CountryD Country Pack — Platform LandIntel (real-estate / land-hunting).
+#
+# Numbers sourced from the Platform LandIntel RAG corpus
+# (data/00_client_inputs/{market_intelligence,land_valuation,cadastral_land_law}):
+#   • price/sqm: price_per_sqm_benchmarks_seasia.csv (CityK CBD apartment
+#     ~IDR 53.4m/sqm ≈ US$3,183 Q1 2026) + yields_pricing_and_absorption.md
+#   • FAR: far_plot_ratio_by_zoning_seasia.csv (KLB worked example 4.5; RegionM KDB)
+#   • taxes: transaction_costs_by_country_seasia.csv (BPHTB 5% buyer, PPh final
+#     2.5% seller, PPN 11% on developer sales)
+# Local-currency figures use ~IDR 16,300 / USD. Conservative posture.
+
+schema_version: "1.0.0"
+
+# ── 1. Identity ──────────────────────────────────────────────────────
+country_iso2: "ID"
+country_name: "CountryD"
+
+# ── 2. Currency ──────────────────────────────────────────────────────
+currency:
+  iso: "IDR"
+  eur_local_exchange_rate: 17800.0   # EUR→IDR approx (operator can refresh)
+
+# ── 3. Geopolitical ──────────────────────────────────────────────────
+border_pairs: []
+
+# ── 4. Languages ─────────────────────────────────────────────────────
+languages:
+  primary:
+    code: "id"
+    name: "CountryD"
+  secondary:
+    - { code: "en", name: "English", weight: 0.10 }
+    - { code: "jv", name: "Javanese", weight: 0.40 }
+
+# ── 5. Registries ────────────────────────────────────────────────────
+registries:
+  - id: "id_njop"
+    name: "NJOP — tax-object assessed land values (per region)"
+    enricher: "local_plan"
+    csv: "data/04_external/id_njop_values.csv"
+    categories: null
+    match:
+      haversine_threshold_km: 0.5
+      name_jaccard_threshold: 0.6
+
+# ── 6. Country-wide land / real-estate development economics (IDR/m²) ─
+land_economics:
+  sale_price_per_sqm_by_zoning:
+    industrial: 11000000     # ~US$680 industrial-estate land
+    residential: 53000000    # CityK CBD apartment ~IDR 53.4m/sqm
+    commercial: 75000000     # ~US$4,600 CBD office/retail
+    agricultural: 350000     # ~US$21 rural land
+    mixed_use: 58000000
+    transit_oriented: 82000000
+  construction_cost_per_sqm:
+    industrial: 7000000
+    residential: 14000000
+    commercial: 20000000
+    agricultural: 1800000
+    mixed_use: 17000000
+    transit_oriented: 21000000
+  # No RPGT; seller pays PPh final 2.5% on the higher of value or NJOP.
+  rpgt_rate_pct: 2.5
+  # BPHTB (Land & Building Acquisition Duty) 5% on (NPOP - NPOPTKP).
+  stamp_duty_pct: 5.0
+  rezoning_timeline_months: 30
+
+# ── 6b. Government portals (consumed by Spec-1 CatalystScout) ─────────
+government_portals:
+  - { name: "AGENCYJ",     url: "https://www.agencyj.go.id",     type: "investment" }
+  - { name: "AgencyI", url: "https://www.agencyi.go.id", type: "planning" }
+  - { name: "AGENCYN",  url: "https://www.agencyn.go.id",   type: "land_registry" }
+  - { name: "AGENCYM",      url: "https://www.agencym.go.id",      type: "statistics" }
+
+# ── 7. Per-asset-class land economics + valuation bounds ─────────────
+categories:
+
+  industrial_land:
+    isic: "6810"
+    zoning: "industrial"
+    valuation_factors:
+      permitted_far: 1.2
+      sale_price_per_sqm: 11000000
+      construction_cost_per_sqm: 7000000
+      unit: "IDR per m² of built floor area"
+      source: "Greater CityK / CityV industrial estates; RAG corpus"
+      confidence_floor: 0.45
+      confidence_ceiling_with_registry_lookup: 0.68
+    price_bounds:
+      sale_price_per_sqm_min: 5000000
+      sale_price_per_sqm_max: 30000000
+      rationale: "Greater CityK industrial corridor; tight logistics vacancy regionally"
+
+  residential_land:
+    isic: "6810"
+    zoning: "residential"
+    valuation_factors:
+      permitted_far: 3.0
+      sale_price_per_sqm: 53000000
+      construction_cost_per_sqm: 14000000
+      unit: "IDR per m² of built floor area"
+      source: "CityK CBD apartment ~IDR 53.4m/sqm (~US$3,183); RAG corpus Q1 2026"
+      confidence_floor: 0.48
+      confidence_ceiling_with_registry_lookup: 0.70
+    price_bounds:
+      sale_price_per_sqm_min: 25000000
+      sale_price_per_sqm_max: 120000000
+      rationale: "CityK apartment built-up; prime US$2,700–4,800/sqm range"
+
+  commercial_land:
+    isic: "6810"
+    zoning: "commercial"
+    valuation_factors:
+      permitted_far: 4.5
+      sale_price_per_sqm: 75000000
+      construction_cost_per_sqm: 20000000
+      unit: "IDR per m² of built floor area"
+      source: "CityK CBD Grade-A office (rents softening Q1 2026); RAG corpus"
+      confidence_floor: 0.42
+      confidence_ceiling_with_registry_lookup: 0.64
+    price_bounds:
+      sale_price_per_sqm_min: 40000000
+      sale_price_per_sqm_max: 150000000
+      rationale: "CityK CBD commercial built-up; office rents softening, absorption risk"
+
+  agricultural_land:
+    isic: "6810"
+    zoning: "agricultural"
+    valuation_factors:
+      permitted_far: 0.1
+      sale_price_per_sqm: 350000
+      construction_cost_per_sqm: 1800000
+      unit: "IDR per m² (land-area driven)"
+      source: "Rural land NJOP values (RegionN / outer islands); RAG corpus"
+      confidence_floor: 0.38
+      confidence_ceiling_with_registry_lookup: 0.58
+    price_bounds:
+      sale_price_per_sqm_min: 80000
+      sale_price_per_sqm_max: 2500000
+      rationale: "Rural farmland; upside is a rezoning play via rezoning_probability"
+
+  mixed_development_land:
+    isic: "6810"
+    zoning: "mixed_use"
+    valuation_factors:
+      permitted_far: 4.0
+      sale_price_per_sqm: 58000000
+      construction_cost_per_sqm: 17000000
+      unit: "IDR per m² of built floor area"
+      source: "CityK superblock / integrated development; blended residential+commercial (RAG corpus)"
+      confidence_floor: 0.43
+      confidence_ceiling_with_registry_lookup: 0.65
+    price_bounds:
+      sale_price_per_sqm_min: 30000000
+      sale_price_per_sqm_max: 130000000
+      rationale: "CityK superblock built-up; blended residential + office band"
+
+  transit_oriented_land:
+    isic: "6810"
+    zoning: "transit_oriented"
+    valuation_factors:
+      permitted_far: 5.5
+      sale_price_per_sqm: 82000000
+      construction_cost_per_sqm: 21000000
+      unit: "IDR per m² of built floor area"
+      source: "CityK MRT/LRT-anchored parcels; RAG corpus"
+      confidence_floor: 0.50
+      confidence_ceiling_with_registry_lookup: 0.72
+    price_bounds:
+      sale_price_per_sqm_min: 45000000
+      sale_price_per_sqm_max: 170000000
+      rationale: "MRT/LRT-anchored TOD; FAR uplift near a transit node is the defining catalyst"

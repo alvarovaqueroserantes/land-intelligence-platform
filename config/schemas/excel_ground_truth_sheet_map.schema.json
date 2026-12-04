@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://arx/schemas/excel_ground_truth_sheet_map_v1.json",
+  "title": "Excel ground-truth sheet map",
+  "description": "Maps logical KPI names (consumed by W16's ExcelGroundTruthParser) to (sheet_name, A1_cell) tuples in the operator's BC001 workbook. Allows the workbook to be restructured without breaking the parser — only this file needs to be updated.",
+  "type": "object",
+  "required": ["schema_version", "kpis"],
+  "properties": {
+    "schema_version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "workbook_filename_pattern": {
+      "type": "string",
+      "description": "Regex used to detect compatible workbooks (e.g. '^BC001.*\\.xlsx$')."
+    },
+    "kpis": {
+      "type": "object",
+      "description": "Mapping of logical KPI → cell location.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["sheet", "cell"],
+        "properties": {
+          "sheet": {"type": "string"},
+          "cell": {"type": "string", "pattern": "^[A-Z]+\\d+$"},
+          "unit": {"type": "string", "description": "Unit hint (EUR, %, t/yr, etc.)"},
+          "tolerance_pct": {"type": "number", "minimum": 0}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,69 @@
+# Residential land — residential development plots / housing land.
+# Platform LandIntel asset class.
+schema_version: "1.0.0"
+category: residential_land
+optimizer_category: residential_land
+target_id: residential_land_target
+asset_role: greenfield
+collection_alias: residential_land_sources
+priority_weight: 0.8
+osm_tags:
+  - "landuse=residential"
+  - "landuse=greenfield"
+nace_codes: ["68.10", "41.10"]
+languages:
+  en:
+    synonyms:
+      - "residential development land"
+      - "housing plot for sale"
+      - "residential land for sale"
+      - "development land for housing"
+      - "subdivision land"
+      - "bungalow lot for sale"
+    exclusions:
+      - "apartment for rent"
+      - "house for rent"
+  ms:
+    synonyms:
+      - "tanah pembangunan kediaman"
+      - "tanah perumahan untuk dijual"
+      - "lot rumah untuk dijual"
+  zh:
+    synonyms:
+      - "住宅开发用地"
+      - "住宅地块出售"
+      - "房地产开发用地"
+  ta:
+    synonyms:
+      - "குடியிருப்பு நிலம் விற்பனைக்கு"
+      - "வீட்டு மனை விற்பனைக்கு"
+  vi:
+    synonyms:
+      - "đất phát triển nhà ở"
+      - "đất nền dự án"
+  th:
+    synonyms:
+      - "ที่ดินพัฒนาที่อยู่อาศัย"
+      - "แปลงที่ดินจัดสรร"
+  id:
+    synonyms:
+      - "tanah pengembangan perumahan"
+      - "kavling rumah dijual"
+country_overrides:
+  MY: { priority_weight: 0.8 }
+  ID: { priority_weight: 0.75 }
+
+valuation_factors:
+  area_sqm: 5000
+  price_per_sqm: 1500
+  permitted_far: 2.0
+  gdv_reference: 40000000
+  confidence_floor: 0.45
+  confidence_ceiling_with_registry_lookup: 0.70
+  unit: "buildable gross development value (price_per_sqm × area_sqm × permitted_far)"
+  source: "Representative residential-plot economics: median regional residential land price × typical plot × FAR"
+
+price_bounds:
+  gdv_min: 500000
+  gdv_max: 300000000
+  rationale: "Residential development plots at regional prices map to ~0.5M–300M GDV"

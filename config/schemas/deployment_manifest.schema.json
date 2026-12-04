@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://platform-landintel/schemas/deployment_manifest_v1.json",
+  "title": "LandIntel Deployment Manifest",
+  "description": "Operator-facing deployment manifest. One file per geography; pinned anchors, per-category quotas, language profile, financing terms and objective mode all live here.",
+  "type": "object",
+  "required": ["schema_version", "region_id", "country", "anchor_pois"],
+  "properties": {
+    "schema_version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "region_id": {"type": "string", "minLength": 1},
+    "country": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2 country code"},
+    "anchor_radius_km": {"type": "number", "minimum": 1, "maximum": 500},
+    "anchor_pois": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["lat", "lon", "label"],
+        "properties": {
+          "id": {"type": ["string", "null"]},
+          "lat": {"type": "number", "minimum": -90, "maximum": 90},
+          "lon": {"type": "number", "minimum": -180, "maximum": 180},
+          "label": {"type": "string"},
+          "city": {"type": "string"},
+          "priority": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["lang", "share"],
+        "properties": {
+          "lang": {"type": "string", "pattern": "^[a-z]{2}$"},
+          "share": {"type": "number", "minimum": 0, "maximum": 1}
+        }
+      }
+    },
+    "discovery": {
+      "type": "object",
+      "properties": {
+        "categories_enabled": {
+          "type": "array",
+          "items": {"type": "string", "enum": [
+            "industrial_land", "residential_land", "commercial_land",
+            "agricultural_land", "mixed_development_land", "transit_oriented_land"
+          ]}
+        },
+        "per_category_quotas": {
+          "type": "object",
+          "additionalProperties": {"type": "integer", "minimum": 0}
+        },
+        "global_safety_ceiling": {"type": "integer", "minimum": 1},
+        "quota_strategy": {"type": "string", "enum": ["strict", "fill_down", "proportional"]},
+        "tier_schedule_km": {
+          "type": "array",
+          "items": {"type": "number", "minimum": 1},
+          "minItems": 1
+        },
+        "verify_top_n": {"type": "integer", "minimum": 0}
+      }
+    },
+    "financing": {
+      "type": "object",
+      "properties": {
+        "financing_terms_ref": {"type": "string"},
+        "supplier_tiers_ref": {"type": "string"},
+        "business_case_assumptions_overlay": {"type": "object"}
+      }
+    },
+    "objective_mode": {
+      "type": "string",
+      "enum": ["asset_first", "heat_first", "balanced"]
+    },
+    "display": {
+      "type": "object",
+      "properties": {
+        "region_label": {"type": "string"},
+        "currency": {"type": "string"},
+        "language": {"type": "string"}
+      }
+    }
+  }
+}

@@ -1,0 +1,69 @@
+# Commercial land — retail / office commercial sites.
+# Platform LandIntel asset class.
+schema_version: "1.0.0"
+category: commercial_land
+optimizer_category: commercial_land
+target_id: commercial_land_target
+asset_role: greenfield
+collection_alias: commercial_land_sources
+priority_weight: 0.75
+osm_tags:
+  - "landuse=commercial"
+  - "landuse=retail"
+nace_codes: ["68.10", "68.20"]
+languages:
+  en:
+    synonyms:
+      - "commercial land for sale"
+      - "retail development site"
+      - "office development land"
+      - "commercial plot for sale"
+      - "shoplot land"
+      - "mixed retail site"
+    exclusions:
+      - "office space for rent"
+      - "shop for rent"
+  ms:
+    synonyms:
+      - "tanah komersial untuk dijual"
+      - "tapak pembangunan runcit"
+      - "tanah pejabat"
+  zh:
+    synonyms:
+      - "商业用地出售"
+      - "零售开发用地"
+      - "办公开发用地"
+  ta:
+    synonyms:
+      - "வணிக நிலம் விற்பனைக்கு"
+      - "சில்லறை வணிக மனை"
+  vi:
+    synonyms:
+      - "đất thương mại bán"
+      - "khu đất bán lẻ"
+  th:
+    synonyms:
+      - "ที่ดินพาณิชย์ขาย"
+      - "แปลงพัฒนาค้าปลีก"
+  id:
+    synonyms:
+      - "tanah komersial dijual"
+      - "lahan ritel"
+country_overrides:
+  MY: { priority_weight: 0.75 }
+  SG: { priority_weight: 0.85 }
+
+valuation_factors:
+  area_sqm: 4000
+  price_per_sqm: 3000
+  permitted_far: 3.0
+  gdv_reference: 60000000
+  confidence_floor: 0.45
+  confidence_ceiling_with_registry_lookup: 0.70
+  unit: "buildable gross development value (price_per_sqm × area_sqm × permitted_far)"
+  source: "Representative commercial-plot economics: median regional commercial land price × typical plot × FAR"
+
+price_bounds:
+  gdv_min: 1000000
+  gdv_max: 600000000
+  rationale: "Commercial retail/office sites at regional prices map to ~1M–600M GDV"

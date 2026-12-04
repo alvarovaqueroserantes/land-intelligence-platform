@@ -1,0 +1,94 @@
+# Deployment manifest — Region A (CountryA)
+# This file describes a single operator-facing deployment of the LandIntel
+# pipeline. The CLI accepts `--deployment-manifest config/deployments/region_a.yaml`
+# and uses these values to populate WorkflowSpec; explicit CLI flags
+# still override the manifest.
+#
+# Schema: config/schemas/deployment_manifest.schema.json
+# Production-ready: this manifest is the only thing that should change
+# when redeploying to another geography. Source code stays put.
+schema_version: "1.0.0"
+region_id: region_a
+country: MY
+anchor_radius_km: 100
+
+# Operator-pinned anchor POIs (the four operator-approved sites).
+# Each invocation of the pipeline selects ONE anchor at a time, via
+# --anchor-poi-id <id> on the CLI; the remaining three live here as
+# canonical references for re-runs / batch sweeps.
+anchor_pois:
+  - id: "synthetic:inventory:example"
+    lat: 10.02976
+    lon: 20.85758
+    label: "Example Site A"
+    city: "Example Operator Example Site"
+    priority: 1
+  - id: null  # set after operator audit; otherwise SiteSelector picks nearest
+    lat: 10.03206
+    lon: 19.91224
+    label: "Example Site C"
+    city: "Example Town Plant"
+    priority: 2
+  - id: null
+    lat: 2.491
+    lon: 20.11371
+    label: "Example Site B"
+    city: "Example Operator Example Town"
+    priority: 3
+  - id: null
+    lat: 9.92751
+    lon: 20.46037
+    label: "Example Site D"
+    city: "Example Industrial Park Industrial Park"
+    priority: 4
+
+# Polyglot search profile. Mandarin 33%, Malay 25%, English 40%,
+# Tamil/Hindi 5% each (operator comment #10).
+languages:
+  - {lang: en, share: 0.40}
+  - {lang: ms, share: 0.25}
+  - {lang: zh, share: 0.25}
+  - {lang: ta, share: 0.05}
+  - {lang: hi, share: 0.05}
+
+# Discovery quotas (W5) — per-asset-class caps used by the Approval Gate.
+# `global_safety_ceiling` is the hard cap; per-category quotas sum
+# below it. The `anchor_poi_id` (if set) is reserved on top of quotas.
+discovery:
+  categories_enabled:
+    - industrial_land
+    - residential_land
+    - commercial_land
+    - agricultural_land
+    - mixed_development_land
+    - transit_oriented_land
+  per_category_quotas:
+    industrial_land: 60
+    residential_land: 40
+    commercial_land: 30
+    agricultural_land: 25
+    mixed_development_land: 25
+    transit_oriented_land: 20
+  global_safety_ceiling: 200
+  quota_strategy: fill_down
+  tier_schedule_km: [25, 50, 75, 100]
+  verify_top_n: 20
+
+# Financial overlay. References the named scenario in financing_scenarios.json.
+financing:
+  financing_terms_ref: MY_region_a
+  supplier_tiers_ref: default
+  # Inline overrides (optional) — applied on top of the referenced scenario.
+  business_case_assumptions_overlay: {}
+
+# Objective mode for the site selector (W11):
+#   asset_first → today's behaviour (anchor near asset density)
+#   heat_first  → anchor near demand clusters
+#   balanced    → default (mixed)
+objective_mode: balanced
+
+# Frontend / external display
+display:
+  region_label: "Region A — RegionL Corridor"
+  currency: EUR
+  language: en

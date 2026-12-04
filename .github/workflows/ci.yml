@@ -1,0 +1,187 @@
+name: CI
+
+# Phase 1B — real CI gate (D-050). Supersedes the single-test landintel-ci.yml.
+#
+# Posture: checks we KNOW are green are BLOCKING; the full legacy suite, type and
+# style checks run ADVISORY (continue-on-error) so a 72K-LOC codebase doesn't go
+# red on day one. As Phases 2-6 clean things up, flip `continue-on-error: false`.
+#
+# Actions are referenced by tag and bumped deliberately, in their own PR: no Dependabot,
+# nothing here runs by the calendar (2026-09-13, ADR-0011 in docs-vault).
+
+# Pushes to `main` do not run CI (2026-09-13, ADR-0009 in docs-vault): `main` only
+# fast-forwards to commits that already passed on `dev` and on their pull request, and the
+# organisation shares one Free-plan Actions allowance (2,000 minutes a month).
+on:
+  pull_request:
+  push:
+    branches: [dev]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secret-scan:
+    name: Secret scan (blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The scan runs the gitleaks binary directly and posts nothing, so it needs
+    # no API access beyond the checkout.
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      # gitleaks-action needs a licence key for ORGANISATION accounts; under the
+      # personal account it needed none, so the transfer into `alvarovaqueroserantes` turned
+      # this job permanently red: "[alvarovaqueroserantes] is an organization. License key is
+      # required." The scanner itself is MIT and free — only the Action wrapper
+      # is licensed — so run the binary and keep the gate exactly as strict.
+      # (Alternative, if you prefer the Action back: a free key from gitleaks.io
+      # stored as the organisation secret GITLEAKS_LICENSE.)
+      - name: gitleaks
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+        run: |
+          set -euo pipefail
+          # Retry: a single HTTP 500 from the release CDN once failed this
+          # gate outright (2026-09-09). A security check must not go red —
+          # or, worse, be tempted into going green — on a flaky download.
+          # The checksum is pinned so a retry cannot fetch something else.
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL --retry 5 --retry-all-errors --retry-delay 3 --max-time 180 \
+            -o "$tarball" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
+          echo "${GITLEAKS_SHA256}  ${tarball}" | sha256sum --check --status
+          tar -xzf "$tarball" gitleaks
+          ./gitleaks git . --redact --no-banner \
+            --report-format json --report-path gitleaks-report.json
+      # A gate that says only "leaks found: 3" cannot be acted on. Print what
+      # was hit — rule, file, commit, date — with the secret itself redacted.
+      - name: What the scan found
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          p = pathlib.Path("gitleaks-report.json")
+          if not p.exists():
+              raise SystemExit("no report written — the scan failed before finishing")
+          for f in json.loads(p.read_text() or "[]"):
+              print(f"{f.get('RuleID')}  {f.get('File')}:{f.get('StartLine')}"
+                    f"  commit {(f.get('Commit') or '')[:8]}  {f.get('Date')}"
+                    f"  author {f.get('Author')}")
+              print(f"    fingerprint: {f.get('Fingerprint')}")
+          PY
+
+  backend:
+    name: Backend (Python 3.13)
+    runs-on: ubuntu-latest
+    # Without a limit a hung test holds the runner for GitHub's 6-hour default: on 2026-09-13 a unit
+    # test calling a live Overpass mirror hung this job (tests/conftest.py now blocks outbound
+    # network). A normal run takes ~8 minutes.
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: wtb
+          POSTGRES_PASSWORD: change-me
+          POSTGRES_DB: wtb
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U wtb"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      REOS_ENV: development
+      REOS_POSTGRES_DSN: <REDACTED>localhost:5432/wtb
+      DATABASE_URL: <REDACTED>localhost:5432/wtb
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v6
+      # The default torch wheels on Linux pull ~3 GB of CUDA libraries, and the hosted runner ran out
+      # of disk installing them ("[Errno 28] No space left on device"), so this job never reached a
+      # test. Free the preinstalled toolchains CI does not use, then install CPU-only torch first so
+      # requirements.txt finds `torch>=2.2.1` already satisfied.
+      - name: Free runner disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2.1"
+          pip install -r requirements-dev.txt
+
+      # ── BLOCKING: real-error lint + known-green tests ───────────────────────
+      - name: Ruff (syntax / undefined-name errors only)
+        run: ruff check --select E9,F63,F7,F82 .
+      - name: Doc references (blocking)
+        run: python scripts/check_doc_references.py
+      - name: Verified test suites (Phase 0 + 1D + 2026-09-13 security/integrity)
+        run: |
+          pytest tests/test_auth_rbac.py \
+                 tests/test_phase0_security_hardening.py \
+                 tests/test_llm_telemetry.py \
+                 tests/test_settings_keys_guard.py \
+                 tests/test_url_safety_tos.py \
+                 tests/test_country_pack_overrides_reach_agents.py \
+                 tests/test_sentinel2_size_enricher.py \
+                 tests/test_landintel_react_agent.py \
+                 tests/test_asset_class_desk_live_report.py -q
+      - name: LandIntel characterization (3x for stability)
+        run: |
+          for run in 1 2 3; do
+            echo "=== characterization run ${run} ==="
+            pytest tests/test_landintel_characterization.py -q --tb=short
+          done
+
+      # ── ADVISORY (visible, non-blocking until stabilized in Phases 2-6) ─────
+      - name: Full test suite + coverage (advisory)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: pytest tests/ -q --cov=src --cov-report=term-missing
+      - name: Ruff full (advisory)
+        continue-on-error: true
+        run: ruff check .
+      - name: mypy (advisory)
+        continue-on-error: true
+        run: mypy src
+      - name: bandit security lint (advisory)
+        continue-on-error: true
+        run: bandit -r src -q
+      - name: pip-audit dependency CVEs (advisory)
+        continue-on-error: true
+        run: pip-audit || true
+
+  frontend:
+    name: Frontend (Node 20)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        run: npm ci || npm install
+      - name: ESLint (advisory)
+        continue-on-error: true
+        run: npm run lint
+      - name: Type-check (advisory)
+        continue-on-error: true
+        run: npx tsc --noEmit
+      - name: Unit tests (advisory)
+        continue-on-error: true
+        run: npm run test:unit

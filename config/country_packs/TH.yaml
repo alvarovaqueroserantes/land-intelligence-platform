@@ -1,0 +1,175 @@
+# CountryE Country Pack — Platform LandIntel (real-estate / land-hunting).
+#
+# Numbers sourced from the Platform LandIntel RAG corpus
+# (data/00_client_inputs/{market_intelligence,land_valuation,cadastral_land_law}):
+#   • price/sqm: price_per_sqm_benchmarks_seasia.csv (CityJ CBD condo ~THB
+#     236,000/sqm, 2025; citywide ~US$4,833/sqm) + yields_pricing_and_absorption.md
+#   • FAR: far_plot_ratio_by_zoning_seasia.csv (AGENCYG FAR up to 10 in red CBD zone)
+#   • taxes: transaction_costs_by_country_seasia.csv (transfer fee 2%, SBT 3.3%,
+#     WHT, temporary 0.01% transfer-fee cut to 30 Jun 2026)
+# Conservative posture: prices toward the lower-to-mid of published ranges.
+
+schema_version: "1.0.0"
+
+# ── 1. Identity ──────────────────────────────────────────────────────
+country_iso2: "TH"
+country_name: "CountryE"
+
+# ── 2. Currency ──────────────────────────────────────────────────────
+currency:
+  iso: "THB"
+  eur_local_exchange_rate: 38.0   # EUR→THB approx (operator can refresh)
+
+# ── 3. Geopolitical ──────────────────────────────────────────────────
+border_pairs:
+  - { with_country: "MY", border_latitude: 6.5 }
+
+# ── 4. Languages ─────────────────────────────────────────────────────
+languages:
+  primary:
+    code: "th"
+    name: "CountryE"
+  secondary:
+    - { code: "en", name: "English", weight: 0.27 }
+    - { code: "zh", name: "Mandarin", weight: 0.05 }
+
+# ── 5. Registries ────────────────────────────────────────────────────
+registries:
+  - id: "dol_appraisal"
+    name: "Treasury Dept / DOL government-appraised land values"
+    enricher: "local_plan"
+    csv: "data/04_external/th_dol_appraised_values.csv"
+    categories: null
+    match:
+      haversine_threshold_km: 0.5
+      name_jaccard_threshold: 0.6
+
+# ── 6. Country-wide land / real-estate development economics (THB/m²) ─
+land_economics:
+  sale_price_per_sqm_by_zoning:
+    industrial: 35000      # EEC industrial-estate built-up (conservative)
+    residential: 150000    # CityJ mid→CBD condo blended (CBD ~236k)
+    commercial: 220000     # CBD office/retail prime band
+    agricultural: 1200     # upcountry farmland
+    mixed_use: 170000
+    transit_oriented: 240000
+  construction_cost_per_sqm:
+    industrial: 18000
+    residential: 30000
+    commercial: 42000
+    agricultural: 4000
+    mixed_use: 38000
+    transit_oriented: 44000
+  # No RPGT regime; seller pays Specific Business Tax (SBT) 3.3% on gains if
+  # held < 5 years or a company — use as the development-disposal proxy.
+  rpgt_rate_pct: 3.3
+  # Transfer fee on the higher of price / appraised value (standard 2%;
+  # temporary 0.01% cut for CountryE nationals to 30 Jun 2026).
+  stamp_duty_pct: 2.0
+  rezoning_timeline_months: 24
+
+# ── 6b. Government portals (consumed by Spec-1 CatalystScout) ─────────
+government_portals:
+  - { name: "BOI",   url: "https://www.boi.go.th",   type: "investment" }
+  - { name: "NESDC", url: "https://www.nesdc.go.th",  type: "planning" }
+  - { name: "DPT",   url: "https://www.dpt.go.th",    type: "planning" }
+  - { name: "DOL",   url: "https://www.dol.go.th",    type: "land_registry" }
+
+# ── 7. Per-asset-class land economics + valuation bounds ─────────────
+categories:
+
+  industrial_land:
+    isic: "6810"
+    zoning: "industrial"
+    valuation_factors:
+      permitted_far: 1.5
+      sale_price_per_sqm: 35000
+      construction_cost_per_sqm: 18000
+      unit: "THB per m² of built floor area"
+      source: "EEC / industrial-estate built-up; PeerT CountryE 2025 (RAG corpus)"
+      confidence_floor: 0.45
+      confidence_ceiling_with_registry_lookup: 0.68
+    price_bounds:
+      sale_price_per_sqm_min: 20000
+      sale_price_per_sqm_max: 70000
+      rationale: "EEC corridor industrial built-up; catalyst (port/HSR) drives upper band"
+
+  residential_land:
+    isic: "6810"
+    zoning: "residential"
+    valuation_factors:
+      permitted_far: 4.0
+      sale_price_per_sqm: 150000
+      construction_cost_per_sqm: 30000
+      unit: "THB per m² of built floor area"
+      source: "CityJ CBD condo ~THB 236k/sqm; citywide ~US$4,833/sqm (RAG corpus)"
+      confidence_floor: 0.48
+      confidence_ceiling_with_registry_lookup: 0.70
+    price_bounds:
+      sale_price_per_sqm_min: 70000
+      sale_price_per_sqm_max: 320000
+      rationale: "CityJ mid→super-prime condo built-up; super-prime THB 320k+/sqm"
+
+  commercial_land:
+    isic: "6810"
+    zoning: "commercial"
+    valuation_factors:
+      permitted_far: 8.0
+      sale_price_per_sqm: 220000
+      construction_cost_per_sqm: 42000
+      unit: "THB per m² of built floor area"
+      source: "AGENCYG red-zone CBD FAR up to 10; Grade-A office THB 943/sqm/mo (RAG corpus)"
+      confidence_floor: 0.44
+      confidence_ceiling_with_registry_lookup: 0.66
+    price_bounds:
+      sale_price_per_sqm_min: 120000
+      sale_price_per_sqm_max: 400000
+      rationale: "CityJ CBD commercial built-up; highest FAR band (AGENCYG FAR 10)"
+
+  agricultural_land:
+    isic: "6810"
+    zoning: "agricultural"
+    valuation_factors:
+      permitted_far: 0.1
+      sale_price_per_sqm: 1200
+      construction_cost_per_sqm: 4000
+      unit: "THB per m² (land-area driven)"
+      source: "Upcountry farmland transactions; DOL appraised values (RAG corpus)"
+      confidence_floor: 0.38
+      confidence_ceiling_with_registry_lookup: 0.60
+    price_bounds:
+      sale_price_per_sqm_min: 300
+      sale_price_per_sqm_max: 6000
+      rationale: "Farmland THB 0.3k–6k/m²; upside is a rezoning play via rezoning_probability"
+
+  mixed_development_land:
+    isic: "6810"
+    zoning: "mixed_use"
+    valuation_factors:
+      permitted_far: 6.0
+      sale_price_per_sqm: 170000
+      construction_cost_per_sqm: 38000
+      unit: "THB per m² of built floor area"
+      source: "Integrated mixed development, CityJ; blended residential+commercial (RAG corpus)"
+      confidence_floor: 0.44
+      confidence_ceiling_with_registry_lookup: 0.66
+    price_bounds:
+      sale_price_per_sqm_min: 90000
+      sale_price_per_sqm_max: 320000
+      rationale: "CityJ integrated mixed-development built-up; blended band"
+
+  transit_oriented_land:
+    isic: "6810"
+    zoning: "transit_oriented"
+    valuation_factors:
+      permitted_far: 9.0
+      sale_price_per_sqm: 240000
+      construction_cost_per_sqm: 44000
+      unit: "THB per m² of built floor area"
+      source: "BTS/MRT-anchored CBD parcels; AGENCYG red-zone FAR (RAG corpus)"
+      confidence_floor: 0.50
+      confidence_ceiling_with_registry_lookup: 0.72
+    price_bounds:
+      sale_price_per_sqm_min: 120000
+      sale_price_per_sqm_max: 450000
+      rationale: "BTS/MRT-anchored TOD; FAR uplift near a transit node is the defining catalyst"

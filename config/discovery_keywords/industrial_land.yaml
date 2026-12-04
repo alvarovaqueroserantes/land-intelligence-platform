@@ -1,0 +1,71 @@
+# Industrial land — industrial / logistics development plots.
+# Platform LandIntel asset class. Default swarm vertical.
+schema_version: "1.0.0"
+category: industrial_land
+optimizer_category: industrial_land
+target_id: industrial_land_target
+asset_role: greenfield
+collection_alias: industrial_land_sources
+priority_weight: 0.9
+osm_tags:
+  - "landuse=industrial"
+  - "industrial=yes"
+nace_codes: ["68.10", "41.10"]
+languages:
+  en:
+    synonyms:
+      - "industrial land for sale"
+      - "logistics warehouse plot"
+      - "industrial park parcel"
+      - "factory land for sale"
+      - "industrial development land"
+      - "logistics hub site"
+    exclusions:
+      - "industrial equipment rental"
+      - "factory outlet store"
+  ms:
+    synonyms:
+      - "tanah perindustrian untuk dijual"
+      - "tapak kilang"
+      - "kawasan perindustrian"
+  zh:
+    synonyms:
+      - "工业用地出售"
+      - "物流仓库地块"
+      - "工业园区地块"
+  ta:
+    synonyms:
+      - "தொழில்துறை நிலம் விற்பனைக்கு"
+      - "தொழிற்சாலை மனை"
+  vi:
+    synonyms:
+      - "đất công nghiệp bán"
+      - "khu đất nhà kho logistics"
+  th:
+    synonyms:
+      - "ที่ดินอุตสาหกรรมขาย"
+      - "แปลงคลังสินค้าโลจิสติกส์"
+  id:
+    synonyms:
+      - "tanah industri dijual"
+      - "kavling gudang logistik"
+country_overrides:
+  MY: { priority_weight: 0.9 }
+  ID: { priority_weight: 0.8 }
+  VN: { priority_weight: 0.85 }
+
+# ── Valuation (consumed by LandValuationSpecialist) ───────────────────────
+valuation_factors:
+  area_sqm: 10000                # representative industrial plot (m²)
+  price_per_sqm: 1000            # typical regional price per m² (local currency)
+  permitted_far: 1.5            # plot ratio / floor-area ratio
+  gdv_reference: 50000000        # reference GDV for investment_score normalisation
+  confidence_floor: 0.45
+  confidence_ceiling_with_registry_lookup: 0.70
+  unit: "buildable gross development value (price_per_sqm × area_sqm × permitted_far)"
+  source: "Representative industrial-plot economics: median regional industrial land price × typical plot × FAR"
+
+price_bounds:
+  gdv_min: 1000000
+  gdv_max: 500000000
+  rationale: "10k–500k m² industrial plots at regional prices map to ~1M–500M GDV"

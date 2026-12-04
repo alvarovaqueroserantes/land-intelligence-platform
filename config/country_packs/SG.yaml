@@ -1,0 +1,180 @@
+# CountryC Country Pack — Platform LandIntel (real-estate / land-hunting).
+#
+# Numbers sourced from the Platform LandIntel RAG corpus
+# (data/00_client_inputs/{market_intelligence,land_valuation,cadastral_land_law}):
+#   • price/sqm: price_per_sqm_benchmarks_seasia.csv + yields_pricing_and_absorption.md
+#     (PeerT PIRI Q4 2025 ~US$35,700/sqm prime; CCR new sale ~S$31,600/sqm)
+#   • construction cost: development_appraisal_dcf_sensitivity.md
+#     (PeerS 2025 — CountryC ~S$3,977/m² ≈ US$3,104/m²)
+#   • FAR / GPR: far_plot_ratio_by_zoning_seasia.csv (AGENCYC GPR 1.4–8.4)
+#   • taxes: transaction_costs_by_country_seasia.csv (BSD tiers, SSD, ABSD)
+# Conservative posture: prices toward the lower-to-mid of published prime
+# ranges so GDV never inflates over the market floor.
+
+schema_version: "1.0.0"
+
+# ── 1. Identity ──────────────────────────────────────────────────────
+country_iso2: "SG"
+country_name: "CountryC"
+
+# ── 2. Currency ──────────────────────────────────────────────────────
+currency:
+  iso: "SGD"
+  eur_local_exchange_rate: 1.45   # EUR→SGD approx (operator can refresh)
+
+# ── 3. Geopolitical ──────────────────────────────────────────────────
+border_pairs:
+  - { with_country: "MY", border_latitude: 1.45 }
+
+# ── 4. Languages ─────────────────────────────────────────────────────
+languages:
+  primary:
+    code: "en"
+    name: "English"
+  secondary:
+    - { code: "zh", name: "Mandarin", weight: 0.35 }
+    - { code: "ms", name: "Malay",    weight: 0.13 }
+    - { code: "ta", name: "Tamil",    weight: 0.05 }
+
+# ── 5. Registries (planning / valuation data sources) ────────────────
+registries:
+  - id: "agencyc_realis"
+    name: "AGENCYC REALIS caveats — transacted private property prices"
+    enricher: "local_plan"
+    csv: "data/04_external/agencyc_realis_caveats.csv"
+    categories: null
+    match:
+      haversine_threshold_km: 0.3
+      name_jaccard_threshold: 0.6
+
+# ── 6. Country-wide land / real-estate development economics (SGD/m²) ─
+land_economics:
+  # Realisable sale price of BUILT floor area (SGD per m²), by zoning.
+  sale_price_per_sqm_by_zoning:
+    industrial: 6000      # B1/B2 strata industrial (conservative)
+    residential: 22000    # OCR→CCR blended; prime CCR materially higher
+    commercial: 30000     # office/retail prime band (conservative)
+    agricultural: 200     # negligible private agricultural land
+    mixed_use: 24000
+    transit_oriented: 32000
+  # Development / construction cost of built floor area (SGD per m²).
+  construction_cost_per_sqm:
+    industrial: 2800
+    residential: 4000     # PeerS 2025 whole-building ~S$3,977
+    commercial: 5200
+    agricultural: 600
+    mixed_use: 4600
+    transit_oriented: 5400
+  # No RPGT in CountryC; the seller-side capital cost is the Seller's
+  # Stamp Duty (SSD), 16/12/8/4% years 1-4 (0% after 4 yrs). Use the
+  # year-1 marginal rate as the development-disposal-gain proxy.
+  rpgt_rate_pct: 16.0
+  # Buyer's Stamp Duty (BSD) top non-residential marginal tier.
+  stamp_duty_pct: 5.0
+  rezoning_timeline_months: 12
+
+# ── 6b. Government portals (consumed by Spec-1 CatalystScout) ─────────
+government_portals:
+  - { name: "AGENCYC", url: "https://www.agencyc.gov.sg",         type: "planning" }
+  - { name: "EDB", url: "https://www.edb.gov.sg",         type: "investment" }
+  - { name: "SLA", url: "https://www.sla.gov.sg",         type: "land_registry" }
+  - { name: "SingStat", url: "https://www.singstat.gov.sg", type: "statistics" }
+
+# ── 7. Per-asset-class land economics + valuation bounds ─────────────
+categories:
+
+  industrial_land:
+    isic: "6810"
+    zoning: "industrial"
+    valuation_factors:
+      permitted_far: 2.5
+      sale_price_per_sqm: 6000
+      construction_cost_per_sqm: 2800
+      unit: "SGD per m² of built floor area"
+      source: "AGENCYC B1/B2 GPR; PeerS 2025 cost (RAG corpus)"
+      confidence_floor: 0.50
+      confidence_ceiling_with_registry_lookup: 0.72
+    price_bounds:
+      sale_price_per_sqm_min: 4000
+      sale_price_per_sqm_max: 12000
+      rationale: "SG strata-industrial built-up ~S$4k–12k/m²; logistics tight (93.6% occupancy)"
+
+  residential_land:
+    isic: "6810"
+    zoning: "residential"
+    valuation_factors:
+      permitted_far: 2.8
+      sale_price_per_sqm: 22000
+      construction_cost_per_sqm: 4000
+      unit: "SGD per m² of built floor area"
+      source: "AGENCYC GPR high-density 2.8; EdgeProp CCR ~S$31.6k/sqm (RAG corpus)"
+      confidence_floor: 0.50
+      confidence_ceiling_with_registry_lookup: 0.74
+    price_bounds:
+      sale_price_per_sqm_min: 12000
+      sale_price_per_sqm_max: 70000
+      rationale: "OCR→CCR residential built-up; ultra-prime breaches S$6,000 psf (~S$64.6k/sqm)"
+
+  commercial_land:
+    isic: "6810"
+    zoning: "commercial"
+    valuation_factors:
+      permitted_far: 5.0
+      sale_price_per_sqm: 30000
+      construction_cost_per_sqm: 5200
+      unit: "SGD per m² of built floor area"
+      source: "AGENCYC CBD GPR; capital value ~S$3,050 psf (RAG corpus Q1 2026)"
+      confidence_floor: 0.45
+      confidence_ceiling_with_registry_lookup: 0.70
+    price_bounds:
+      sale_price_per_sqm_min: 18000
+      sale_price_per_sqm_max: 50000
+      rationale: "CBD office prime; net yields ~3.4–3.66% firming via rent"
+
+  agricultural_land:
+    isic: "6810"
+    zoning: "agricultural"
+    valuation_factors:
+      permitted_far: 0.1
+      sale_price_per_sqm: 200
+      construction_cost_per_sqm: 600
+      unit: "SGD per m² (land-area driven)"
+      source: "Negligible private agricultural land in SG; state-leased agri parks"
+      confidence_floor: 0.35
+      confidence_ceiling_with_registry_lookup: 0.55
+    price_bounds:
+      sale_price_per_sqm_min: 50
+      sale_price_per_sqm_max: 800
+      rationale: "Agriculture is mostly state land; private agri value driven by lease, not freehold"
+
+  mixed_development_land:
+    isic: "6810"
+    zoning: "mixed_use"
+    valuation_factors:
+      permitted_far: 4.2
+      sale_price_per_sqm: 24000
+      construction_cost_per_sqm: 4600
+      unit: "SGD per m² of built floor area"
+      source: "AGENCYC white-site / integrated GPR; blended residential+commercial (RAG corpus)"
+      confidence_floor: 0.45
+      confidence_ceiling_with_registry_lookup: 0.70
+    price_bounds:
+      sale_price_per_sqm_min: 14000
+      sale_price_per_sqm_max: 45000
+      rationale: "Integrated mixed-development built-up; blended residential + office band"
+
+  transit_oriented_land:
+    isic: "6810"
+    zoning: "transit_oriented"
+    valuation_factors:
+      permitted_far: 6.0
+      sale_price_per_sqm: 32000
+      construction_cost_per_sqm: 5400
+      unit: "SGD per m² of built floor area"
+      source: "AGENCYC high-GPR near MRT interchanges (e.g. The Sail GPR 8.4); RAG corpus"
+      confidence_floor: 0.52
+      confidence_ceiling_with_registry_lookup: 0.74
+    price_bounds:
+      sale_price_per_sqm_min: 18000
+      sale_price_per_sqm_max: 55000
+      rationale: "MRT-anchored TOD; FAR uplift (GPR 4→8+) is the defining catalyst"

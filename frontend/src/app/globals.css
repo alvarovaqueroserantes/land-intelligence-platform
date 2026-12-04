@@ -1,0 +1,398 @@
+/* Tailwind v4: single import replaces the v3 @tailwind directives.
+   @config keeps the existing v3-style tailwind.config.ts (theme tokens,
+   content globs, plugins) without rewriting it into CSS @theme. */
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
+
+/* ─────────────────────────────────────────────────────────────────────
+   Platform LandIntel — design tokens
+
+   Clean, white land-intelligence cockpit. LIGHT is the default theme. The
+   `--platform-*` token spine drives every component and is valued for the Platform
+   light palette: Platform blue accent, cool slate neutrals, and white /
+   near-white surfaces. The dark palette is opt-in via
+   `:root[data-theme='dark']`.
+
+   Platform blue accent: #1E90FF (hsl 210 100% 52%). Elevation is soft slate
+   shadow — no glows. `--platform-*` tokens + `.platform-*` utilities live alongside.
+   ───────────────────────────────────────────────────────────────────── */
+
+:root,
+:root[data-theme='light'] {
+  /* Legacy (kept for parity) */
+  --background: #f8fafc;
+  --foreground: #0a0d12;
+
+  /* Platform brand tokens (light) */
+  --platform-blue:        #1e90ff;
+  --platform-blue-dark:   #0a5dc2;
+  --platform-blue-light:  #5cb8ff;
+  --platform-black:       #0a0d12;
+  --platform-black-light: #1e293b;
+  --platform-surface:     #ffffff;
+  --platform-border:      #e2e8f0;
+  --platform-text:        #0a0d12;
+  --platform-text-muted:  #64748b;
+  --platform-accent:      #1e90ff;
+  --platform-success:     #16a34a;
+  --platform-warning:     #d97706;
+  --platform-danger:      #dc2626;
+
+  /* Spec 11: Entity-type + predicate theme-aware color tokens.
+     Consumed by entityTypeColors.ts + predicates.ts via getComputedStyle
+     so a theme switch flips them without touching TypeScript. Fallback
+     hex values match the Platform light palette. */
+  --platform-entity-parcel:            #1E90FF;
+  --platform-entity-catalyst:          #8B5CF6;
+  --platform-entity-zoning_district:   #22C55E;
+  --platform-entity-company:           #F59E0B;
+  --platform-entity-region:            #14B8A6;
+  --platform-entity-fallback:          #6B7394;
+  --platform-predicate-owns:                   #F59E0B;
+  --platform-predicate-listed_by:              #5B6CFF;
+  --platform-predicate-anchored_by:            #8B5CF6;
+  --platform-predicate-near:                   #14B8A6;
+  --platform-predicate-within:                 #22C55E;
+  --platform-predicate-adjacent_to:            #1E90FF;
+  --platform-predicate-rezoning_candidate_of:  #E11D48;
+  --platform-predicate-fallback:               #6B7394;
+  /* Chart / graph canvas colors (Spec 11: remove from SwarmGraphPanel hardcode) */
+  --platform-chart-growth:       #76BC21;
+  --platform-chart-growth-dark:  #4A7C2A;
+  --platform-canvas-node-stroke: #ffffff;
+  --platform-canvas-label-fill:  rgba(28, 25, 23, 0.9);
+  --platform-canvas-hull-fill:   rgba(28, 25, 23, 0.55);
+  --platform-canvas-focus-ring:  #4A7C2A;
+  --platform-canvas-dimmed-link: rgba(120, 113, 108, 0.28);
+  --platform-canvas-dimmed-bg:   rgba(168, 162, 158, 0.1);
+
+  /* Brand — wordmark (mapped to Platform blue spine) */
+  --platform-brand-ink: #0a0d12;
+  --platform-brand-paper: #ffffff;
+  --platform-brand-green-50:  #eff6ff;
+  --platform-brand-green-100: #dbeafe;
+  --platform-brand-green-300: #5cb8ff;
+  --platform-brand-green-500: #1e90ff;
+  --platform-brand-green-600: #0a5dc2;
+  --platform-brand-green-700: #0a5dc2;
+  --platform-brand-gradient: linear-gradient(94deg, #1e90ff 0%, #0a5dc2 100%);
+
+  /* Neutral — cool slate spine (light, ascending lightness) */
+  --platform-stone-50:  #f8fafc;
+  --platform-stone-100: #f1f5f9;
+  --platform-stone-200: #e2e8f0;
+  --platform-stone-300: #cbd5e1;
+  --platform-stone-500: #64748b;
+  --platform-stone-700: #334155;
+  --platform-stone-900: #0f172a;
+  --platform-stone-950: #0a0d12;
+
+  /* Signal (success/warn/danger; info → Platform blue) */
+  --platform-signal-proceed:        #16a34a;
+  --platform-signal-proceed-soft:   rgba(22, 163, 74, 0.12);
+  --platform-signal-halt:           #dc2626;
+  --platform-signal-halt-soft:      rgba(220, 38, 38, 0.12);
+  --platform-signal-conditional:    #d97706;
+  --platform-signal-conditional-soft:rgba(217, 119, 6, 0.12);
+  --platform-signal-info:           #1e90ff;
+  --platform-signal-info-soft:      rgba(30, 144, 255, 0.12);
+
+  /* Semantic surface (white ramp) */
+  --platform-surface-canvas:   #f8fafc;
+  --platform-surface-sheet:    #ffffff;
+  --platform-surface-elevated: #ffffff;
+  --platform-surface-sunken:   #f1f5f9;
+
+  /* Semantic text (dark slate) */
+  --platform-text-primary:   #0a0d12;
+  --platform-text-secondary: #1e293b;
+  --platform-text-muted:     #64748b;
+  --platform-text-inverse:   #ffffff;
+
+  /* Semantic border (subtle slate) */
+  --platform-border-subtle: #e2e8f0;
+  --platform-border-strong: #cbd5e1;
+  --platform-border-focus:  #1e90ff;
+
+  /* Map overlay (legible over any tile) */
+  --platform-overlay-scrim: rgba(15, 23, 42, 0.28);
+  --platform-overlay-sheet: rgba(255, 255, 255, 0.94);
+  --platform-overlay-card:  rgba(255, 255, 255, 0.97);
+  --platform-overlay-pill:  rgba(15, 23, 42, 0.72);
+
+  /* Elevation — soft slate shadow, no glow */
+  --platform-shadow-float:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 4px 12px rgba(15, 23, 42, 0.06);
+  --platform-shadow-modal:
+    0 8px 24px rgba(15, 23, 42, 0.08),
+    0 24px 64px rgba(15, 23, 42, 0.12);
+  --platform-shadow-focus-green: 0 0 0 3px rgba(30, 144, 255, 0.28);
+  --platform-shadow-focus-info:  0 0 0 3px rgba(30, 144, 255, 0.28);
+
+  /* Platform elevation shadows (soft, no glow) */
+  --platform-shadow:      0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --platform-shadow-lg:   0 8px 24px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.05);
+  --platform-shadow-glow: 0 0 0 1px rgba(30, 144, 255, 0.12);
+
+  /* Radius */
+  --platform-radius-sm: 6px;
+  --platform-radius-md: 8px;
+  --platform-radius-lg: 10px;
+  --platform-radius-full: 9999px;
+
+  /* Motion — duration */
+  --platform-duration-instant: 0ms;
+  --platform-duration-micro:   120ms;
+  --platform-duration-short:   200ms;
+  --platform-duration-medium:  320ms;
+  --platform-duration-long:    480ms;
+  --platform-duration-narrative: 800ms;
+
+  /* Motion — easing */
+  --platform-ease-out-expo:    cubic-bezier(0.16, 1, 0.3, 1);
+  --platform-ease-in-out-quart: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* Z-index (six layers, no exceptions) */
+  --platform-z-chrome:    25;
+  --platform-z-slot:      30;
+  --platform-z-topbar:    40;
+  --platform-z-modal:     50;
+  --platform-z-palette:   60;
+  --platform-z-toast:     70;
+}
+
+/* Platform dark mode (opt-in via the theme toggle). LIGHT is the default. */
+:root[data-theme='dark'] {
+  --background: #0a0d12;
+  --foreground: #e4e8f0;
+
+  /* Platform brand tokens (dark) */
+  --platform-black-light: #141820;
+  --platform-surface:     #111620;
+  --platform-border:      #1e2430;
+  --platform-text:        #e4e8f0;
+  --platform-text-muted:  #6b7394;
+  --platform-accent:      #2e90ff;
+  --platform-success:     #22c55e;
+  --platform-warning:     #f59e0b;
+  --platform-danger:      #ef4444;
+
+  /* Spec 11: entity + predicate colors in dark mode — slightly desaturated
+     so the graph canvas reads against the dark surface. */
+  --platform-entity-parcel:            #3ea8ff;
+  --platform-entity-catalyst:          #a78bfa;
+  --platform-entity-zoning_district:   #4ade80;
+  --platform-entity-company:           #fbbf24;
+  --platform-entity-region:            #2dd4bf;
+  --platform-entity-fallback:          #8b9dc3;
+  --platform-predicate-owns:                   #fbbf24;
+  --platform-predicate-listed_by:              #818cf8;
+  --platform-predicate-anchored_by:            #a78bfa;
+  --platform-predicate-near:                   #2dd4bf;
+  --platform-predicate-within:                 #4ade80;
+  --platform-predicate-adjacent_to:            #3ea8ff;
+  --platform-predicate-rezoning_candidate_of:  #fb7185;
+  --platform-predicate-fallback:               #8b9dc3;
+  --platform-chart-growth:       #8bc34a;
+  --platform-chart-growth-dark:  #689f38;
+  --platform-canvas-node-stroke: #1a1a2e;
+  --platform-canvas-label-fill:  rgba(220, 225, 235, 0.9);
+  --platform-canvas-hull-fill:   rgba(220, 225, 235, 0.4);
+  --platform-canvas-focus-ring:  #8bc34a;
+  --platform-canvas-dimmed-link: rgba(150, 155, 170, 0.28);
+  --platform-canvas-dimmed-bg:   rgba(150, 155, 170, 0.1);
+
+  --platform-brand-ink: #e4e8f0;
+  --platform-brand-paper: #0a0d12;
+  --platform-brand-green-50:  #0e1d33;
+  --platform-brand-green-100: #13294a;
+  --platform-brand-green-300: #5cb8ff;
+  --platform-brand-green-500: #1e90ff;
+  --platform-brand-green-600: #5cb8ff;
+  --platform-brand-green-700: #5cb8ff;
+
+  --platform-stone-50:  #e4e8f0;
+  --platform-stone-100: #c7cdda;
+  --platform-stone-200: #1e2430;
+  --platform-stone-300: #2a313f;
+  --platform-stone-500: #6b7394;
+  --platform-stone-700: #c7cdda;
+  --platform-stone-900: #e4e8f0;
+  --platform-stone-950: #f2f4f9;
+
+  --platform-signal-proceed-soft:   rgba(34, 197, 94, 0.16);
+  --platform-signal-halt-soft:      rgba(239, 68, 68, 0.16);
+  --platform-signal-conditional-soft:rgba(245, 158, 11, 0.16);
+  --platform-signal-proceed:        #22c55e;
+  --platform-signal-halt:           #ef4444;
+  --platform-signal-conditional:    #f59e0b;
+
+  --platform-surface-canvas:   #0a0d12;
+  --platform-surface-sheet:    #111620;
+  --platform-surface-elevated: #141820;
+  --platform-surface-sunken:   #07090d;
+
+  --platform-text-primary:   #e4e8f0;
+  --platform-text-secondary: #c7cdda;
+  --platform-text-muted:     #6b7394;
+  --platform-text-inverse:   #0a0d12;
+
+  --platform-border-subtle: #1e2430;
+  --platform-border-strong: #2a313f;
+  --platform-border-focus:  #1e90ff;
+
+  --platform-overlay-scrim: rgba(5, 7, 11, 0.5);
+  --platform-overlay-sheet: rgba(17, 22, 32, 0.94);
+  --platform-overlay-card:  rgba(20, 24, 32, 0.97);
+  --platform-overlay-pill:  rgba(5, 7, 11, 0.82);
+
+  --platform-shadow-float:
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+  --platform-shadow-modal:
+    0 8px 24px rgba(0, 0, 0, 0.5),
+    0 24px 64px rgba(0, 0, 0, 0.6);
+
+  --platform-shadow:      0 1px 3px rgba(0, 0, 0, 0.5);
+  --platform-shadow-lg:   0 8px 24px rgba(0, 0, 0, 0.55);
+  --platform-shadow-glow: 0 0 0 1px rgba(30, 144, 255, 0.2);
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-feature-settings: 'cv11', 'ss01' 0;
+}
+
+/* Tabular numerals utility — opt-in per Phase 3 §A.2 */
+.tabular-nums-strict {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* Reduced-motion contract — clamp narrative/long to short */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --platform-duration-medium: var(--platform-duration-short);
+    --platform-duration-long:   var(--platform-duration-short);
+    --platform-duration-narrative: var(--platform-duration-short);
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: var(--platform-duration-short) !important;
+    transition-duration: var(--platform-duration-short) !important;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   Platform base — scrollbar · selection · utilities · animations
+   ───────────────────────────────────────────────────────────────────── */
+
+/* Scrollbar (token-driven; light by default) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--platform-border-strong, #cbd5e1);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--platform-accent, #1e90ff);
+}
+
+/* Text selection (Platform blue) */
+::selection {
+  background: rgba(30, 144, 255, 0.18);
+}
+
+/* Platform elevation utilities (soft slate shadow, no glow) */
+.platform-glow {
+  box-shadow: var(--platform-shadow);
+}
+.platform-glow-lg {
+  box-shadow: var(--platform-shadow-lg);
+}
+.platform-text-glow {
+  text-shadow: none;
+}
+.platform-card {
+  background: var(--platform-surface-sheet, #ffffff);
+  border: 1px solid var(--platform-border-subtle, #e2e8f0);
+}
+.platform-card-hover {
+  transition:
+    border-color var(--platform-duration-short, 200ms) ease,
+    box-shadow var(--platform-duration-short, 200ms) ease;
+}
+.platform-card-hover:hover {
+  border-color: var(--platform-accent, #1e90ff);
+  box-shadow: var(--platform-shadow);
+}
+
+/* Platform animations — subtle focus ring pulse (no heavy glow) */
+@keyframes pulse-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(30, 144, 255, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(30, 144, 255, 0.18);
+  }
+}
+.animate-pulse-glow {
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
+@keyframes scan-line {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100%);
+  }
+}
+.animate-scan {
+  animation: scan-line 4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-glow,
+  .animate-scan {
+    animation: none !important;
+  }
+}
+
+/* Map canvas fills its container (legacy — kept) */
+.maplibregl-canvas {
+  outline: none;
+}
+
+/* Smooth sidebar slide (legacy — kept) */
+aside {
+  will-change: right;
+}
+
+/* ── Spec 4: Platform-themed MapLibre popup ─────────────────────────────────── */
+.platform-popup .maplibregl-popup-content {
+  background: var(--platform-surface-sheet, #ffffff);
+  color: var(--platform-text-primary, #1a1a2e);
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.10);
+  border: 1px solid var(--platform-border-subtle, #e2e8f0);
+  padding: 0.5rem 0.75rem;
+  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+}
+
+.platform-popup .maplibregl-popup-close-button {
+  display: none; /* we render our own close button */
+}
+
+.platform-popup .maplibregl-popup-tip {
+  border-top-color: var(--platform-surface-sheet, #ffffff);
+}

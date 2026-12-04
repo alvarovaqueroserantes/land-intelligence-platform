@@ -1,0 +1,26 @@
+# Heavy data pipeline artifacts — never need LLM indexing
+*.osm
+*.graphml
+*.pt
+*.npy
+*.pkl
+*.faiss
+*.h5
+*.hdf5
+
+# Build outputs
+frontend/.next/
+frontend/node_modules/
+frontend/out/
+
+# Python environment
+.venv/
+__pycache__/
+*.py[cod]
+
+# Data lake and cache (already in .gitignore, explicit for Claude Code)
+data/
+cache/
+
+# Claude's own project files
+.claude/projects/

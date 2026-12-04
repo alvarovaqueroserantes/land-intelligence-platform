@@ -1,0 +1,75 @@
+# ISIC Rev. 4 ↔ land asset-class bridge.
+# United Nations Statistics Division — International Standard Industrial
+# Classification of All Economic Activities, Revision 4.
+# Reference: https://unstats.un.org/unsd/classifications/Econ/isic
+#
+# Each land asset class maps to one or more ISIC codes (4-digit class).
+# The country-pack discovery agent (S4) uses this table to look up the
+# right ISIC sub-tree when bootstrapping a new country pack. Land parcels
+# sit under ISIC 6810 (real-estate activities with own or leased property);
+# the `related_codes` point at the development/end-use activity for each
+# asset class so the discovery ladder can widen the search.
+
+schema_version: "2.0.0"
+
+categories:
+
+  industrial_land:
+    primary: "6810"
+    label: "Real estate activities with own or leased property — industrial land"
+    parent_section: "L"
+    parent_section_label: "Real estate activities"
+    parent_division: "68"
+    parent_division_label: "Real estate activities"
+    related_codes: ["5210", "4290"]   # Warehousing & storage; other civil engineering
+    notes: "Industrial / logistics development plots (warehouse, factory, logistics park)."
+
+  residential_land:
+    primary: "6810"
+    label: "Real estate activities with own or leased property — residential land"
+    parent_section: "L"
+    parent_section_label: "Real estate activities"
+    parent_division: "68"
+    parent_division_label: "Real estate activities"
+    related_codes: ["4100"]   # Construction of buildings
+    notes: "Residential development plots (landed housing, strata, condominium sites)."
+
+  commercial_land:
+    primary: "6810"
+    label: "Real estate activities with own or leased property — commercial land"
+    parent_section: "L"
+    parent_section_label: "Real estate activities"
+    parent_division: "68"
+    parent_division_label: "Real estate activities"
+    related_codes: ["4100", "6820"]   # Construction of buildings; real estate on a fee/contract basis
+    notes: "Retail / office / mixed-retail development sites."
+
+  agricultural_land:
+    primary: "6810"
+    label: "Real estate activities with own or leased property — agricultural land"
+    parent_section: "L"
+    parent_section_label: "Real estate activities"
+    parent_division: "68"
+    parent_division_label: "Real estate activities"
+    related_codes: ["0150", "0111"]   # Mixed farming; growing of non-perennial crops
+    notes: "Farmland / plantation / orchard / paddy parcels held as real estate."
+
+  mixed_development_land:
+    primary: "6810"
+    label: "Real estate activities with own or leased property — mixed-use land"
+    parent_section: "L"
+    parent_section_label: "Real estate activities"
+    parent_division: "68"
+    parent_division_label: "Real estate activities"
+    related_codes: ["4100", "6820"]
+    notes: "Integrated / mixed-use development sites (residential + commercial)."
+
+  transit_oriented_land:
+    primary: "6810"
+    label: "Real estate activities with own or leased property — transit-oriented land"
+    parent_section: "L"
+    parent_section_label: "Real estate activities"
+    parent_division: "68"
+    parent_division_label: "Real estate activities"
+    related_codes: ["5221", "4100"]   # Service activities incidental to land transportation; construction of buildings
+    notes: "Rail/MRT/LRT station-precinct development land (transit-oriented development)."
